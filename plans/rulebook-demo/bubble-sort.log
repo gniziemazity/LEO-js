@@ -1,2114 +1,1924 @@
 {
 	"lessonFile": "bubble-sort.leo",
-	"sessionStart": 1796033882493,
+	"sessionStart": 1796037219996,
 	"artificial": true,
 	"events": [
 		{
-			"timestamp": 1796033882493,
+			"timestamp": 1796037219996,
 			"move_to": "index.html"
 		},
 		{
-			"timestamp": 1796033883350,
+			"timestamp": 1796037220853,
 			"code_insert": "<!DOCTYPE html>\n<html>\n\t<head>\n\t\t<title>Bubble Sort</title>\n\t\t<style>\n\t\t\t#container {\n\t\t\t\tdisplay: flex;\n\t\t\t\talign-items: flex-end;\n\t\t\t\theight: 300px;\n\t\t\t}\n\n\t\t\t#container div {\n\t\t\t\tflex: 1;\n\t\t\t\tmargin: 0 2px;\n\t\t\t\tbackground: black;\n\t\t\t}\n\t\t</style>\n\t</head>\n\t<body>\n\t\t<div id=\"container\"></div>\n\t\t<script src=\"script.js\"></script>\n\t\t<script>\n\t\t\tfunction updateBars() {\n\t\t\t\tcontainer.innerHTML = \"\";\n\t\t\t\tfor (const value of array) {\n\t\t\t\t\tconst bar = document.createElement(\"div\");\n\t\t\t\t\tbar.style.height = value * 10 + \"%\";\n\t\t\t\t\tcontainer.appendChild(bar);\n\t\t\t\t}\n\t\t\t}\n\n\t\t\tsetInterval(updateBars, 100);\n\t\t</script>\n\t</body>\n</html>\n"
 		},
 		{
-			"timestamp": 1796033884207,
+			"timestamp": 1796037221710,
 			"move_to": "script.js"
 		},
 		{
-			"timestamp": 1796033885064,
+			"timestamp": 1796037222567,
 			"code_insert": "const array = [10, 3, 7, 1, 9, 4, 8, 2, 6, 5];\n"
 		},
 		{
-			"timestamp": 1796033885921,
-			"note": "The rulebook in LEO form: a short lesson on bubble sort that applies all 22 rules of the live-coding rulebook, each in a note at the moment it applies, with the identifier the paper uses. The rules for planning a lesson and for starting one are gathered in the last note.\n\nR_STARTER: Start the lesson from some code, and hand out what the lesson is not about. The starting code (bubble-sort_start) is a fixed array in script.js, the same on every screen, and a page whose own script draws it as ten bars and redraws them ten times a second. Say it once: the bars always show the array. The lesson types only into script.js, below the array, and never needs to look at the drawing code.",
+			"timestamp": 1796037223424,
+			"note": "A rulebook for live coding lessons\n\nR_STARTER: Start the lesson from some code to have time to focus on the important things. In this case, the focus will be on the Bubble Sort algorithm and the supporting code helps to visualize it.",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796033886778,
-			"note": "R_ALOUD: Say aloud what the screen does not show. A file switch is one: name the file as you switch to it.",
-			"note_kind": "note"
-		},
-		{
-			"timestamp": 1796033887635,
-			"note": "Go to script.js: Say it: we switch to script.js, where the array is ready",
+			"timestamp": 1796037224281,
+			"note": "Go to script.js: R_ALOUD: Say aloud when switching files.",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796033887635,
+			"timestamp": 1796037224281,
 			"move_to": "script.js"
 		},
 		{
-			"timestamp": 1796033888492,
-			"note": "R_ORDER: Build the program in the order in which a programmer builds it, writing each piece when it is needed. A function grows from its call: first the call, where the array is ready; then a stub that only logs; then the body, in stages that can each be run.",
+			"timestamp": 1796037225138,
+			"note": "R_ORDER: Build the program in a natural order, writing each piece when needed. Let's practice growing a function from its call.",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796033889349,
-			"note": "Should bubbleSort return a sorted copy, or sort the array it is given?",
-			"note_kind": "question"
-		},
-		{
-			"timestamp": 1796033890206,
+			"timestamp": 1796037225995,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796033891063,
+			"timestamp": 1796037226852,
 			"char": "b"
 		},
 		{
-			"timestamp": 1796033891920,
+			"timestamp": 1796037227709,
 			"char": "u"
 		},
 		{
-			"timestamp": 1796033892777,
+			"timestamp": 1796037228566,
 			"char": "b"
 		},
 		{
-			"timestamp": 1796033893634,
+			"timestamp": 1796037229423,
 			"char": "b"
 		},
 		{
-			"timestamp": 1796033894491,
+			"timestamp": 1796037230280,
 			"char": "l"
 		},
 		{
-			"timestamp": 1796033895348,
+			"timestamp": 1796037231137,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796033896205,
+			"timestamp": 1796037231994,
 			"char": "S"
 		},
 		{
-			"timestamp": 1796033897062,
+			"timestamp": 1796037232851,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796033897919,
+			"timestamp": 1796037233708,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033898776,
+			"timestamp": 1796037234565,
 			"char": "t"
 		},
 		{
-			"timestamp": 1796033899633,
+			"timestamp": 1796037235422,
 			"char": "("
 		},
 		{
-			"timestamp": 1796033900490,
+			"timestamp": 1796037236279,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796033901347,
+			"timestamp": 1796037237136,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033902204,
+			"timestamp": 1796037237993,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033903061,
+			"timestamp": 1796037238850,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796033903918,
+			"timestamp": 1796037239707,
 			"char": "y"
 		},
 		{
-			"timestamp": 1796033904775,
+			"timestamp": 1796037240564,
 			"char": ")"
 		},
 		{
-			"timestamp": 1796033905632,
+			"timestamp": 1796037241421,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796033906489,
+			"timestamp": 1796037242278,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796033908203,
-			"note": "R_MICROSTEPS: Make the micro-steps meaningful too. Close the brace right after opening it, move back inside, and say why: nothing is left to close later, and unbalanced brackets are among the most frequent mistakes of novices.",
+			"timestamp": 1796037243992,
+			"note": "R_MICROSTEPS: Make the micro-steps meaningful too. Close the brace right after opening it so we don't forget to do it later.",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796033909060,
+			"timestamp": 1796037244849,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796033909917,
+			"timestamp": 1796037245706,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796033910774,
+			"timestamp": 1796037246563,
 			"char": "f"
 		},
 		{
-			"timestamp": 1796033911631,
+			"timestamp": 1796037247420,
 			"char": "u"
 		},
 		{
-			"timestamp": 1796033912488,
+			"timestamp": 1796037248277,
 			"char": "n"
 		},
 		{
-			"timestamp": 1796033913345,
+			"timestamp": 1796037249134,
 			"char": "c"
 		},
 		{
-			"timestamp": 1796033914202,
+			"timestamp": 1796037249991,
 			"char": "t"
 		},
 		{
-			"timestamp": 1796033915059,
+			"timestamp": 1796037250848,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796033915916,
+			"timestamp": 1796037251705,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796033916773,
+			"timestamp": 1796037252562,
 			"char": "n"
 		},
 		{
-			"timestamp": 1796033917630,
+			"timestamp": 1796037253419,
 			"char": " "
 		},
 		{
-			"timestamp": 1796033918487,
+			"timestamp": 1796037254276,
 			"char": "b"
 		},
 		{
-			"timestamp": 1796033919344,
+			"timestamp": 1796037255133,
 			"char": "u"
 		},
 		{
-			"timestamp": 1796033920201,
+			"timestamp": 1796037255990,
 			"char": "b"
 		},
 		{
-			"timestamp": 1796033921058,
+			"timestamp": 1796037256847,
 			"char": "b"
 		},
 		{
-			"timestamp": 1796033921915,
+			"timestamp": 1796037257704,
 			"char": "l"
 		},
 		{
-			"timestamp": 1796033922772,
+			"timestamp": 1796037258561,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796033923629,
+			"timestamp": 1796037259418,
 			"char": "S"
 		},
 		{
-			"timestamp": 1796033924486,
+			"timestamp": 1796037260275,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796033925343,
+			"timestamp": 1796037261132,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033926200,
+			"timestamp": 1796037261989,
 			"char": "t"
 		},
 		{
-			"timestamp": 1796033927057,
+			"timestamp": 1796037262846,
 			"char": "("
 		},
 		{
-			"timestamp": 1796033927914,
+			"timestamp": 1796037263703,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796033928771,
+			"timestamp": 1796037264560,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033929628,
+			"timestamp": 1796037265417,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033930485,
+			"timestamp": 1796037266274,
 			"char": ")"
 		},
 		{
-			"timestamp": 1796033931342,
+			"timestamp": 1796037267131,
 			"char": " "
 		},
 		{
-			"timestamp": 1796033932199,
+			"timestamp": 1796037267988,
 			"char": "{"
 		},
 		{
-			"timestamp": 1796033933056,
+			"timestamp": 1796037268845,
 			"anchor": "⚓3⚓"
 		},
 		{
-			"timestamp": 1796033933913,
+			"timestamp": 1796037269702,
 			"char": "\n"
 		},
 		{
-			"timestamp": 1796033934770,
+			"timestamp": 1796037270559,
 			"char": "}"
 		},
 		{
-			"timestamp": 1796033935627,
+			"timestamp": 1796037271416,
 			"char": "↑"
 		},
 		{
-			"timestamp": 1796033936484,
+			"timestamp": 1796037272273,
 			"char": "►"
 		},
 		{
-			"timestamp": 1796033937341,
+			"timestamp": 1796037273130,
 			"char": "\n"
 		},
 		{
-			"timestamp": 1796033938198,
+			"timestamp": 1796037273987,
 			"char": "c"
 		},
 		{
-			"timestamp": 1796033939055,
+			"timestamp": 1796037274844,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796033939912,
+			"timestamp": 1796037275701,
 			"char": "n"
 		},
 		{
-			"timestamp": 1796033940769,
+			"timestamp": 1796037276558,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796033941626,
+			"timestamp": 1796037277415,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796033942483,
+			"timestamp": 1796037278272,
 			"char": "l"
 		},
 		{
-			"timestamp": 1796033943340,
+			"timestamp": 1796037279129,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796033944197,
+			"timestamp": 1796037279986,
 			"char": "."
 		},
 		{
-			"timestamp": 1796033945054,
+			"timestamp": 1796037280843,
 			"char": "l"
 		},
 		{
-			"timestamp": 1796033945911,
+			"timestamp": 1796037281700,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796033946768,
+			"timestamp": 1796037282557,
 			"char": "g"
 		},
 		{
-			"timestamp": 1796033947625,
+			"timestamp": 1796037283414,
 			"char": "("
 		},
 		{
-			"timestamp": 1796033948482,
+			"timestamp": 1796037284271,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796033949339,
+			"timestamp": 1796037285128,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033950196,
+			"timestamp": 1796037285985,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033951053,
+			"timestamp": 1796037286842,
 			"char": ")"
 		},
 		{
-			"timestamp": 1796033951910,
+			"timestamp": 1796037287699,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796033952767,
+			"timestamp": 1796037288556,
 			"anchor": "⚓2⚓"
 		},
 		{
-			"timestamp": 1796033953624,
+			"timestamp": 1796037289413,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796033955338,
-			"note": "R_CHECKPOINT: Move from checkpoint to checkpoint. Every short burst of code ends in something that runs: switch to the browser, reload, and look.",
-			"note_kind": "note"
-		},
-		{
-			"timestamp": 1796033956195,
-			"note": "Go to Dev Tools: Checkpoint: the bars are as they started, and the array is in the console. Anything red?",
+			"timestamp": 1796037291127,
+			"note": "Go to Dev Tools: R_CHECKPOINT: Move from checkpoint to checkpoint so that the code can be executed at every step.",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796033956195,
+			"timestamp": 1796037291127,
 			"move_to": "DEV"
 		},
 		{
-			"timestamp": 1796033957052,
-			"note": "Go to ⚓2⚓: The first two are in the wrong order: swap them, the call first (R_ORDER)",
+			"timestamp": 1796037291984,
+			"note": "Go to ⚓3⚓: The first two are in the wrong order: swap them, the call first (R_ORDER)",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796033957052,
+			"timestamp": 1796037291984,
 			"move_to": "script.js"
 		},
 		{
-			"timestamp": 1796033957052,
-			"move_to": "⚓2⚓"
+			"timestamp": 1796037291984,
+			"move_to": "⚓3⚓"
 		},
 		{
-			"timestamp": 1796033957909,
-			"char": "↑"
-		},
-		{
-			"timestamp": 1796033958766,
-			"char": "►"
-		},
-		{
-			"timestamp": 1796033959623,
+			"timestamp": 1796037292841,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796033960480,
-			"char": "c"
-		},
-		{
-			"timestamp": 1796033961337,
-			"char": "o"
-		},
-		{
-			"timestamp": 1796033962194,
-			"char": "n"
-		},
-		{
-			"timestamp": 1796033963051,
+			"timestamp": 1796037293698,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796033963908,
-			"char": "o"
-		},
-		{
-			"timestamp": 1796033964765,
-			"char": "l"
-		},
-		{
-			"timestamp": 1796033965622,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796033966479,
-			"char": "."
-		},
-		{
-			"timestamp": 1796033967336,
-			"char": "l"
-		},
-		{
-			"timestamp": 1796033968193,
-			"char": "o"
-		},
-		{
-			"timestamp": 1796033969050,
-			"char": "g"
-		},
-		{
-			"timestamp": 1796033969907,
-			"char": "("
-		},
-		{
-			"timestamp": 1796033970764,
-			"char": "a"
-		},
-		{
-			"timestamp": 1796033971621,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796033972478,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796033973335,
-			"char": ")"
-		},
-		{
-			"timestamp": 1796033974192,
-			"char": ";"
-		},
-		{
-			"timestamp": 1796033975049,
-			"anchor": "⚓8⚓"
-		},
-		{
-			"timestamp": 1796033975906,
-			"char": "↩"
-		},
-		{
-			"timestamp": 1796033976763,
-			"char": "s"
-		},
-		{
-			"timestamp": 1796033977620,
+			"timestamp": 1796037294555,
 			"char": "w"
 		},
 		{
-			"timestamp": 1796033978477,
+			"timestamp": 1796037295412,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796033979334,
+			"timestamp": 1796037296269,
 			"char": "p"
 		},
 		{
-			"timestamp": 1796033980191,
+			"timestamp": 1796037297126,
 			"char": "("
 		},
 		{
-			"timestamp": 1796033981048,
+			"timestamp": 1796037297983,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796033981905,
+			"timestamp": 1796037298840,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033982762,
+			"timestamp": 1796037299697,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796033983619,
+			"timestamp": 1796037300554,
 			"char": ","
 		},
 		{
-			"timestamp": 1796033984476,
+			"timestamp": 1796037301411,
 			"char": " "
 		},
 		{
-			"timestamp": 1796033985333,
+			"timestamp": 1796037302268,
 			"char": "0"
 		},
 		{
-			"timestamp": 1796033986190,
+			"timestamp": 1796037303125,
 			"char": ","
 		},
 		{
-			"timestamp": 1796033987047,
+			"timestamp": 1796037303982,
 			"char": " "
 		},
 		{
-			"timestamp": 1796033987904,
+			"timestamp": 1796037304839,
 			"char": "1"
 		},
 		{
-			"timestamp": 1796033988761,
+			"timestamp": 1796037305696,
 			"char": ")"
 		},
 		{
-			"timestamp": 1796033989618,
+			"timestamp": 1796037306553,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796033990475,
+			"timestamp": 1796037307410,
 			"anchor": "⚓1⚓"
 		},
 		{
-			"timestamp": 1796033992189,
+			"timestamp": 1796037309124,
 			"char": "▼"
 		},
 		{
-			"timestamp": 1796033993046,
+			"timestamp": 1796037309981,
 			"char": "►"
 		},
 		{
-			"timestamp": 1796033993903,
+			"timestamp": 1796037310838,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796033994760,
+			"timestamp": 1796037311695,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796033995617,
+			"timestamp": 1796037312552,
 			"char": "f"
 		},
 		{
-			"timestamp": 1796033996474,
+			"timestamp": 1796037313409,
 			"char": "u"
 		},
 		{
-			"timestamp": 1796033997331,
+			"timestamp": 1796037314266,
 			"char": "n"
 		},
 		{
-			"timestamp": 1796033998188,
+			"timestamp": 1796037315123,
 			"char": "c"
 		},
 		{
-			"timestamp": 1796033999045,
+			"timestamp": 1796037315980,
 			"char": "t"
 		},
 		{
-			"timestamp": 1796033999902,
+			"timestamp": 1796037316837,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796034000759,
+			"timestamp": 1796037317694,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796034001616,
+			"timestamp": 1796037318551,
 			"char": "n"
 		},
 		{
-			"timestamp": 1796034002473,
+			"timestamp": 1796037319408,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034003330,
+			"timestamp": 1796037320265,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796034004187,
+			"timestamp": 1796037321122,
 			"char": "w"
 		},
 		{
-			"timestamp": 1796034005044,
+			"timestamp": 1796037321979,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034005901,
+			"timestamp": 1796037322836,
 			"char": "p"
 		},
 		{
-			"timestamp": 1796034006758,
+			"timestamp": 1796037323693,
 			"char": "("
 		},
 		{
-			"timestamp": 1796034007615,
+			"timestamp": 1796037324550,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034008472,
+			"timestamp": 1796037325407,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034009329,
+			"timestamp": 1796037326264,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034010186,
+			"timestamp": 1796037327121,
 			"char": ","
 		},
 		{
-			"timestamp": 1796034011043,
+			"timestamp": 1796037327978,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034011900,
+			"timestamp": 1796037328835,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796034012757,
+			"timestamp": 1796037329692,
 			"char": ","
 		},
 		{
-			"timestamp": 1796034013614,
+			"timestamp": 1796037330549,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034014471,
+			"timestamp": 1796037331406,
 			"char": "j"
 		},
 		{
-			"timestamp": 1796034015328,
+			"timestamp": 1796037332263,
 			"char": ")"
 		},
 		{
-			"timestamp": 1796034016185,
+			"timestamp": 1796037333120,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034017042,
+			"timestamp": 1796037333977,
 			"char": "{"
 		},
 		{
-			"timestamp": 1796034017899,
+			"timestamp": 1796037334834,
 			"char": "\n"
 		},
 		{
-			"timestamp": 1796034018756,
+			"timestamp": 1796037335691,
 			"char": "}"
 		},
 		{
-			"timestamp": 1796034019613,
+			"timestamp": 1796037336548,
 			"char": "↑"
 		},
 		{
-			"timestamp": 1796034020470,
+			"timestamp": 1796037337405,
 			"char": "►"
 		},
 		{
-			"timestamp": 1796034021327,
+			"timestamp": 1796037338262,
 			"char": "\n"
 		},
 		{
-			"timestamp": 1796034022184,
+			"timestamp": 1796037339119,
 			"char": "c"
 		},
 		{
-			"timestamp": 1796034023041,
+			"timestamp": 1796037339976,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796034023898,
+			"timestamp": 1796037340833,
 			"char": "n"
 		},
 		{
-			"timestamp": 1796034024755,
+			"timestamp": 1796037341690,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796034025612,
+			"timestamp": 1796037342547,
 			"char": "t"
 		},
 		{
-			"timestamp": 1796034026469,
+			"timestamp": 1796037343404,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034027326,
+			"timestamp": 1796037344261,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034028183,
+			"timestamp": 1796037345118,
 			"char": "u"
 		},
 		{
-			"timestamp": 1796034029040,
+			"timestamp": 1796037345975,
 			"char": "x"
 		},
 		{
-			"timestamp": 1796034029897,
+			"timestamp": 1796037346832,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034030754,
+			"timestamp": 1796037347689,
 			"char": "="
 		},
 		{
-			"timestamp": 1796034031611,
+			"timestamp": 1796037348546,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034032468,
+			"timestamp": 1796037349403,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034033325,
+			"timestamp": 1796037350260,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034034182,
+			"timestamp": 1796037351117,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034035039,
+			"timestamp": 1796037351974,
 			"char": "["
 		},
 		{
-			"timestamp": 1796034035896,
+			"timestamp": 1796037352831,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796034036753,
+			"timestamp": 1796037353688,
 			"char": "]"
 		},
 		{
-			"timestamp": 1796034037610,
+			"timestamp": 1796037354545,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796034038467,
+			"timestamp": 1796037355402,
 			"char": "\n"
 		},
 		{
-			"timestamp": 1796034039324,
+			"timestamp": 1796037356259,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034040181,
+			"timestamp": 1796037357116,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034041038,
+			"timestamp": 1796037357973,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034041895,
+			"timestamp": 1796037358830,
 			"char": "["
 		},
 		{
-			"timestamp": 1796034042752,
+			"timestamp": 1796037359687,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796034043609,
+			"timestamp": 1796037360544,
 			"char": "]"
 		},
 		{
-			"timestamp": 1796034044466,
+			"timestamp": 1796037361401,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034045323,
+			"timestamp": 1796037362258,
 			"char": "="
 		},
 		{
-			"timestamp": 1796034046180,
+			"timestamp": 1796037363115,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034047037,
+			"timestamp": 1796037363972,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034047894,
+			"timestamp": 1796037364829,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034048751,
+			"timestamp": 1796037365686,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034049608,
+			"timestamp": 1796037366543,
 			"char": "["
 		},
 		{
-			"timestamp": 1796034050465,
+			"timestamp": 1796037367400,
 			"char": "j"
 		},
 		{
-			"timestamp": 1796034051322,
+			"timestamp": 1796037368257,
 			"char": "]"
 		},
 		{
-			"timestamp": 1796034052179,
+			"timestamp": 1796037369114,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796034053036,
+			"timestamp": 1796037369971,
 			"char": "\n"
 		},
 		{
-			"timestamp": 1796034053893,
+			"timestamp": 1796037370828,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034054750,
+			"timestamp": 1796037371685,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034055607,
+			"timestamp": 1796037372542,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034056464,
+			"timestamp": 1796037373399,
 			"char": "["
 		},
 		{
-			"timestamp": 1796034057321,
+			"timestamp": 1796037374256,
 			"char": "j"
 		},
 		{
-			"timestamp": 1796034058178,
+			"timestamp": 1796037375113,
 			"char": "]"
 		},
 		{
-			"timestamp": 1796034059035,
+			"timestamp": 1796037375970,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034059892,
+			"timestamp": 1796037376827,
 			"char": "="
 		},
 		{
-			"timestamp": 1796034060749,
+			"timestamp": 1796037377684,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034061606,
+			"timestamp": 1796037378541,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034062463,
+			"timestamp": 1796037379398,
 			"char": "u"
 		},
 		{
-			"timestamp": 1796034063320,
+			"timestamp": 1796037380255,
 			"char": "x"
 		},
 		{
-			"timestamp": 1796034064177,
+			"timestamp": 1796037381112,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796034065034,
+			"timestamp": 1796037381969,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796034066748,
-			"note": "Go to Dev Tools: Checkpoint: the console shows the array before and after the swap. The first two traded places, because they were not in the right order: the second item is now the biggest in the list",
+			"timestamp": 1796037383683,
+			"note": "Go to Dev Tools: Checkpoint: the console and bars show the array after the swap.",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034066748,
+			"timestamp": 1796037383683,
 			"move_to": "DEV"
 		},
 		{
-			"timestamp": 1796034067605,
-			"note": "R_MATERIAL: Keep helping material in view while the code that needs it is typed. Here the page's bars are the diagram: they are redrawn after every change, so keep them in view beside the code, where nothing covers them, while the passes are typed.",
+			"timestamp": 1796037384540,
+			"note": "R_MATERIAL: Keep helping material in view while the code that needs it is typed. Here the page's bars are the diagram.",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796034068462,
+			"timestamp": 1796037385397,
 			"note": "Predict: after one pass of bubble sort, where does the largest value end up?",
 			"note_kind": "question"
 		},
 		{
-			"timestamp": 1796034069319,
+			"timestamp": 1796037386254,
 			"note": "R_CUE: End a long pause with a clear cue, such as 'Eyes on the screen, we type again', so that the class looks up before the code resumes.",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796034070176,
+			"timestamp": 1796037387111,
 			"note": "Go to ⚓1⚓: Stage 1: one pass. The swap we called once goes into a loop",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034070176,
+			"timestamp": 1796037387111,
 			"move_to": "script.js"
 		},
 		{
-			"timestamp": 1796034070176,
+			"timestamp": 1796037387111,
 			"move_to": "⚓1⚓"
 		},
 		{
-			"timestamp": 1796034071033,
-			"note": "Wrap the swap in a loop that compares every pair of neighbors, then give it the neighbors instead of 0 and 1: say 'I delete 0, 1 and type i - 1, i' (R_ALOUD). Wrapping existing code is the one place where a brace cannot be closed first (R_MICROSTEPS). The comparison is typed as < on purpose: the planned logic error of R_REHEARSE (in the last note).",
+			"timestamp": 1796037387968,
+			"note": "Wrap the swap in a loop that compares every pair of neighbors, then give it the neighbors instead of 0 and 1: say 'I delete 0, 1 and type i - 1, i' (R_ALOUD).\n\nR_LOOKALIKE: Give look-alike characters extra time. In arr[i - 1], the digit 1 and the letter l can look the same on a projector: say 'minus one' (R_ALOUD).",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796034071890,
-			"note": "R_LOOKALIKE: Give look-alike characters extra time, and use a font that tells them apart. In arr[i - 1], the digit 1 and the letter l can look the same on a projector: say 'minus one'.",
-			"note_kind": "note"
+			"timestamp": 1796037388825,
+			"char": "↑"
 		},
 		{
-			"timestamp": 1796034072747,
-			"char": "◄"
-		},
-		{
-			"timestamp": 1796034073604,
-			"char": "f"
-		},
-		{
-			"timestamp": 1796034074461,
-			"char": "o"
-		},
-		{
-			"timestamp": 1796034075318,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796034076175,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034077032,
-			"char": "("
-		},
-		{
-			"timestamp": 1796034077889,
-			"char": "l"
-		},
-		{
-			"timestamp": 1796034078746,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034079603,
-			"char": "t"
-		},
-		{
-			"timestamp": 1796034080460,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034081317,
-			"char": "i"
-		},
-		{
-			"timestamp": 1796034082174,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034083031,
-			"char": "="
-		},
-		{
-			"timestamp": 1796034083888,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034084745,
-			"char": "1"
-		},
-		{
-			"timestamp": 1796034085602,
-			"char": ";"
-		},
-		{
-			"timestamp": 1796034086459,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034087316,
-			"char": "i"
-		},
-		{
-			"timestamp": 1796034088173,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034089030,
-			"char": "<"
-		},
-		{
-			"timestamp": 1796034089887,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034090744,
-			"char": "a"
-		},
-		{
-			"timestamp": 1796034091601,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796034092458,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796034093315,
-			"char": "."
-		},
-		{
-			"timestamp": 1796034094172,
-			"char": "l"
-		},
-		{
-			"timestamp": 1796034095029,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034095886,
-			"char": "n"
-		},
-		{
-			"timestamp": 1796034096743,
-			"char": "g"
-		},
-		{
-			"timestamp": 1796034097600,
-			"char": "t"
-		},
-		{
-			"timestamp": 1796034098457,
-			"char": "h"
-		},
-		{
-			"timestamp": 1796034099314,
-			"char": ";"
-		},
-		{
-			"timestamp": 1796034100171,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034101028,
-			"char": "i"
-		},
-		{
-			"timestamp": 1796034101885,
-			"char": "+"
-		},
-		{
-			"timestamp": 1796034102742,
-			"char": "+"
-		},
-		{
-			"timestamp": 1796034103599,
-			"char": ")"
-		},
-		{
-			"timestamp": 1796034104456,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034105313,
-			"char": "{"
-		},
-		{
-			"timestamp": 1796034106170,
-			"char": "↩"
-		},
-		{
-			"timestamp": 1796034107027,
-			"char": "i"
-		},
-		{
-			"timestamp": 1796034107884,
-			"char": "f"
-		},
-		{
-			"timestamp": 1796034108741,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034109598,
-			"char": "("
-		},
-		{
-			"timestamp": 1796034110455,
-			"char": "a"
-		},
-		{
-			"timestamp": 1796034111312,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796034112169,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796034113026,
-			"char": "["
-		},
-		{
-			"timestamp": 1796034113883,
-			"char": "i"
-		},
-		{
-			"timestamp": 1796034114740,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034115597,
-			"char": "-"
-		},
-		{
-			"timestamp": 1796034116454,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034117311,
-			"char": "1"
-		},
-		{
-			"timestamp": 1796034118168,
-			"char": "]"
-		},
-		{
-			"timestamp": 1796034119025,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034119882,
-			"char": "<"
-		},
-		{
-			"timestamp": 1796034120739,
-			"anchor": "⚓7⚓"
-		},
-		{
-			"timestamp": 1796034121596,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034122453,
-			"char": "a"
-		},
-		{
-			"timestamp": 1796034123310,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796034124167,
-			"char": "r"
-		},
-		{
-			"timestamp": 1796034125024,
-			"char": "["
-		},
-		{
-			"timestamp": 1796034125881,
-			"char": "i"
-		},
-		{
-			"timestamp": 1796034126738,
-			"char": "]"
-		},
-		{
-			"timestamp": 1796034127595,
-			"char": ")"
-		},
-		{
-			"timestamp": 1796034128452,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034129309,
-			"char": "{"
-		},
-		{
-			"timestamp": 1796034130166,
-			"char": "↩"
-		},
-		{
-			"timestamp": 1796034131023,
+			"timestamp": 1796037389682,
 			"char": "►"
 		},
 		{
-			"timestamp": 1796034131880,
-			"char": "⌫"
+			"timestamp": 1796037390539,
+			"char": "↩"
 		},
 		{
-			"timestamp": 1796034132737,
-			"char": "⌫"
+			"timestamp": 1796037391396,
+			"char": "f"
 		},
 		{
-			"timestamp": 1796034133594,
-			"char": "⌫"
+			"timestamp": 1796037392253,
+			"char": "o"
 		},
 		{
-			"timestamp": 1796034134451,
-			"char": "⌫"
+			"timestamp": 1796037393110,
+			"char": "r"
 		},
 		{
-			"timestamp": 1796034135308,
-			"char": "⌫"
+			"timestamp": 1796037393967,
+			"char": " "
 		},
 		{
-			"timestamp": 1796034136165,
-			"char": "⌫"
+			"timestamp": 1796037394824,
+			"char": "("
 		},
 		{
-			"timestamp": 1796034137022,
+			"timestamp": 1796037395681,
+			"char": "l"
+		},
+		{
+			"timestamp": 1796037396538,
+			"char": "e"
+		},
+		{
+			"timestamp": 1796037397395,
+			"char": "t"
+		},
+		{
+			"timestamp": 1796037398252,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037399109,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796034137879,
+			"timestamp": 1796037399966,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034138736,
-			"char": "-"
+			"timestamp": 1796037400823,
+			"char": "="
 		},
 		{
-			"timestamp": 1796034139593,
+			"timestamp": 1796037401680,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034140450,
+			"timestamp": 1796037402537,
 			"char": "1"
 		},
 		{
-			"timestamp": 1796034141307,
-			"char": ","
-		},
-		{
-			"timestamp": 1796034142164,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034143021,
-			"char": "i"
-		},
-		{
-			"timestamp": 1796034143878,
-			"char": ")"
-		},
-		{
-			"timestamp": 1796034144735,
+			"timestamp": 1796037403394,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796034145592,
+			"timestamp": 1796037404251,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037405108,
+			"char": "i"
+		},
+		{
+			"timestamp": 1796037405965,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037406822,
+			"char": "<"
+		},
+		{
+			"timestamp": 1796037407679,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037408536,
+			"char": "a"
+		},
+		{
+			"timestamp": 1796037409393,
+			"char": "r"
+		},
+		{
+			"timestamp": 1796037410250,
+			"char": "r"
+		},
+		{
+			"timestamp": 1796037411107,
+			"char": "."
+		},
+		{
+			"timestamp": 1796037411964,
+			"char": "l"
+		},
+		{
+			"timestamp": 1796037412821,
+			"char": "e"
+		},
+		{
+			"timestamp": 1796037413678,
+			"char": "n"
+		},
+		{
+			"timestamp": 1796037414535,
+			"char": "g"
+		},
+		{
+			"timestamp": 1796037415392,
+			"char": "t"
+		},
+		{
+			"timestamp": 1796037416249,
+			"char": "h"
+		},
+		{
+			"timestamp": 1796037417106,
+			"char": ";"
+		},
+		{
+			"timestamp": 1796037417963,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037418820,
+			"char": "i"
+		},
+		{
+			"timestamp": 1796037419677,
+			"char": "+"
+		},
+		{
+			"timestamp": 1796037420534,
+			"char": "+"
+		},
+		{
+			"timestamp": 1796037421391,
+			"char": ")"
+		},
+		{
+			"timestamp": 1796037422248,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037423105,
+			"char": "{"
+		},
+		{
+			"timestamp": 1796037423962,
+			"char": "↩"
+		},
+		{
+			"timestamp": 1796037424819,
+			"char": "i"
+		},
+		{
+			"timestamp": 1796037425676,
+			"char": "f"
+		},
+		{
+			"timestamp": 1796037426533,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037427390,
+			"char": "("
+		},
+		{
+			"timestamp": 1796037428247,
+			"char": "a"
+		},
+		{
+			"timestamp": 1796037429104,
+			"char": "r"
+		},
+		{
+			"timestamp": 1796037429961,
+			"char": "r"
+		},
+		{
+			"timestamp": 1796037430818,
+			"char": "["
+		},
+		{
+			"timestamp": 1796037431675,
+			"char": "i"
+		},
+		{
+			"timestamp": 1796037432532,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037433389,
+			"char": "-"
+		},
+		{
+			"timestamp": 1796037434246,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037435103,
+			"char": "1"
+		},
+		{
+			"timestamp": 1796037435960,
+			"char": "]"
+		},
+		{
+			"timestamp": 1796037436817,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037437674,
+			"char": "<"
+		},
+		{
+			"timestamp": 1796037438531,
+			"anchor": "⚓7⚓"
+		},
+		{
+			"timestamp": 1796037439388,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037440245,
+			"char": "a"
+		},
+		{
+			"timestamp": 1796037441102,
+			"char": "r"
+		},
+		{
+			"timestamp": 1796037441959,
+			"char": "r"
+		},
+		{
+			"timestamp": 1796037442816,
+			"char": "["
+		},
+		{
+			"timestamp": 1796037443673,
+			"char": "i"
+		},
+		{
+			"timestamp": 1796037444530,
+			"char": "]"
+		},
+		{
+			"timestamp": 1796037445387,
+			"char": ")"
+		},
+		{
+			"timestamp": 1796037446244,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037447101,
+			"char": "{"
+		},
+		{
+			"timestamp": 1796037447958,
+			"char": "↓"
+		},
+		{
+			"timestamp": 1796037448815,
+			"char": "◄"
+		},
+		{
+			"timestamp": 1796037449672,
+			"char": "―"
+		},
+		{
+			"timestamp": 1796037450529,
+			"char": "―"
+		},
+		{
+			"timestamp": 1796037451386,
+			"char": "►"
+		},
+		{
+			"timestamp": 1796037452243,
+			"char": "←"
+		},
+		{
+			"timestamp": 1796037453100,
+			"char": "←"
+		},
+		{
+			"timestamp": 1796037453957,
+			"char": "⌫"
+		},
+		{
+			"timestamp": 1796037454814,
+			"char": "⌫"
+		},
+		{
+			"timestamp": 1796037455671,
+			"char": "⌫"
+		},
+		{
+			"timestamp": 1796037456528,
+			"char": "⌫"
+		},
+		{
+			"timestamp": 1796037457385,
+			"char": "i"
+		},
+		{
+			"timestamp": 1796037458242,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037459099,
+			"char": "-"
+		},
+		{
+			"timestamp": 1796037459956,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037460813,
+			"char": "1"
+		},
+		{
+			"timestamp": 1796037461670,
+			"char": ","
+		},
+		{
+			"timestamp": 1796037462527,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037463384,
+			"char": "i"
+		},
+		{
+			"timestamp": 1796037464241,
+			"char": "►"
+		},
+		{
+			"timestamp": 1796037465098,
 			"anchor": "⚓5⚓"
 		},
 		{
-			"timestamp": 1796034146449,
+			"timestamp": 1796037465955,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796034147306,
+			"timestamp": 1796037466812,
 			"char": "}"
 		},
 		{
-			"timestamp": 1796034148163,
+			"timestamp": 1796037467669,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796034149020,
+			"timestamp": 1796037468526,
 			"char": "}"
 		},
 		{
-			"timestamp": 1796034149877,
+			"timestamp": 1796037469383,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796034151591,
-			"note": "Go to Dev Tools: Checkpoint: the smallest bar moved to the end, not the largest. The pass sorts in reverse",
+			"timestamp": 1796037471097,
+			"note": "Go to Dev Tools: Checkpoint: the smallest bar moved to the end, not the largest.",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034151591,
+			"timestamp": 1796037471097,
 			"move_to": "DEV"
 		},
 		{
-			"timestamp": 1796034152448,
-			"note": "We predicted that the largest value would end up last. Which line sends the smallest there instead?",
+			"timestamp": 1796037471954,
+			"note": "What happened?",
 			"note_kind": "question"
 		},
 		{
-			"timestamp": 1796034153305,
+			"timestamp": 1796037472811,
 			"note": "The fix deletes a character, which the screen shows only for a moment (R_ALOUD): say 'I delete the less-than and type a greater-than'.",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796034154162,
-			"note": "Go to ⚓7⚓: The fix: > instead of <",
+			"timestamp": 1796037473668,
+			"note": "Go to ⚓7⚓: The fix: > instead of < (R_ALOUD): say 'I delete the less-than and type a greater-than'.",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034154162,
+			"timestamp": 1796037473668,
 			"move_to": "script.js"
 		},
 		{
-			"timestamp": 1796034154162,
+			"timestamp": 1796037473668,
 			"move_to": "⚓7⚓"
 		},
 		{
-			"timestamp": 1796034155019,
+			"timestamp": 1796037474525,
 			"char": "⌫"
 		},
 		{
-			"timestamp": 1796034155876,
+			"timestamp": 1796037475382,
 			"char": ">"
 		},
 		{
-			"timestamp": 1796034156733,
+			"timestamp": 1796037476239,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796034158447,
+			"timestamp": 1796037477953,
 			"note": "Go to Dev Tools: Checkpoint: the largest bar is now last",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034158447,
+			"timestamp": 1796037477953,
 			"move_to": "DEV"
 		},
 		{
-			"timestamp": 1796034159304,
-			"note": "Go to ⚓8⚓: Stage 2: repeat passes until nothing is swapped",
+			"timestamp": 1796037478810,
+			"note": "Go to ⚓3⚓: Stage 2: repeat passes until nothing is swapped (R_ORDER)",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034159304,
+			"timestamp": 1796037478810,
 			"move_to": "script.js"
 		},
 		{
-			"timestamp": 1796034159304,
-			"move_to": "⚓8⚓"
+			"timestamp": 1796037478810,
+			"move_to": "⚓3⚓"
 		},
 		{
-			"timestamp": 1796034160161,
-			"note": "Declare swapped only now, when it is needed (R_ORDER).",
-			"note_kind": "note"
-		},
-		{
-			"timestamp": 1796034161018,
+			"timestamp": 1796037479667,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796034161875,
-			"char": "l"
-		},
-		{
-			"timestamp": 1796034162732,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034163589,
-			"char": "t"
-		},
-		{
-			"timestamp": 1796034164446,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034165303,
-			"char": "s"
-		},
-		{
-			"timestamp": 1796034166160,
-			"char": "w"
-		},
-		{
-			"timestamp": 1796034167017,
-			"char": "a"
-		},
-		{
-			"timestamp": 1796034167874,
-			"char": "p"
-		},
-		{
-			"timestamp": 1796034168731,
-			"char": "p"
-		},
-		{
-			"timestamp": 1796034169588,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034170445,
+			"timestamp": 1796037480524,
 			"char": "d"
 		},
 		{
-			"timestamp": 1796034171302,
-			"char": ";"
-		},
-		{
-			"timestamp": 1796034172159,
-			"char": "\n"
-		},
-		{
-			"timestamp": 1796034173016,
-			"char": "d"
-		},
-		{
-			"timestamp": 1796034173873,
+			"timestamp": 1796037481381,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796034174730,
+			"timestamp": 1796037482238,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034175587,
+			"timestamp": 1796037483095,
 			"char": "{"
 		},
 		{
-			"timestamp": 1796034176444,
+			"timestamp": 1796037483952,
 			"char": "\n"
 		},
 		{
-			"timestamp": 1796034177301,
-			"char": "s"
+			"timestamp": 1796037484809,
+			"char": "v"
 		},
 		{
-			"timestamp": 1796034178158,
-			"char": "w"
-		},
-		{
-			"timestamp": 1796034179015,
+			"timestamp": 1796037485666,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034179872,
-			"char": "p"
-		},
-		{
-			"timestamp": 1796034180729,
-			"char": "p"
-		},
-		{
-			"timestamp": 1796034181586,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034182443,
-			"char": "d"
-		},
-		{
-			"timestamp": 1796034183300,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034184157,
-			"char": "="
-		},
-		{
-			"timestamp": 1796034185014,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034185871,
-			"char": "f"
-		},
-		{
-			"timestamp": 1796034186728,
-			"char": "a"
-		},
-		{
-			"timestamp": 1796034187585,
-			"char": "l"
-		},
-		{
-			"timestamp": 1796034188442,
-			"char": "s"
-		},
-		{
-			"timestamp": 1796034189299,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034190156,
-			"char": ";"
-		},
-		{
-			"timestamp": 1796034191870,
-			"note": "Select the loop and press Tab to move it inside the do, then close the do. A selection and an indent are easy to miss (R_ALOUD): say what you select and why.",
-			"note_kind": "note"
-		},
-		{
-			"timestamp": 1796034192727,
-			"char": "↓"
-		},
-		{
-			"timestamp": 1796034193584,
-			"char": "►"
-		},
-		{
-			"timestamp": 1796034194441,
-			"char": "⇓"
-		},
-		{
-			"timestamp": 1796034195298,
-			"char": "⇓"
-		},
-		{
-			"timestamp": 1796034196155,
-			"char": "⇓"
-		},
-		{
-			"timestamp": 1796034197012,
-			"char": "⇓"
-		},
-		{
-			"timestamp": 1796034197869,
-			"char": "―"
-		},
-		{
-			"timestamp": 1796034198726,
-			"char": "►"
-		},
-		{
-			"timestamp": 1796034199583,
-			"char": "↩"
-		},
-		{
-			"timestamp": 1796034200440,
-			"char": "}"
-		},
-		{
-			"timestamp": 1796034201297,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034202154,
-			"char": "w"
-		},
-		{
-			"timestamp": 1796034203011,
-			"char": "h"
-		},
-		{
-			"timestamp": 1796034203868,
-			"char": "i"
-		},
-		{
-			"timestamp": 1796034204725,
-			"char": "l"
-		},
-		{
-			"timestamp": 1796034205582,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034206439,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034207296,
-			"char": "("
-		},
-		{
-			"timestamp": 1796034208153,
-			"char": "s"
-		},
-		{
-			"timestamp": 1796034209010,
-			"char": "w"
-		},
-		{
-			"timestamp": 1796034209867,
-			"char": "a"
-		},
-		{
-			"timestamp": 1796034210724,
-			"char": "p"
-		},
-		{
-			"timestamp": 1796034211581,
-			"char": "p"
-		},
-		{
-			"timestamp": 1796034212438,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034213295,
-			"char": "d"
-		},
-		{
-			"timestamp": 1796034214152,
-			"char": ")"
-		},
-		{
-			"timestamp": 1796034215009,
-			"char": ";"
-		},
-		{
-			"timestamp": 1796034216723,
-			"note": "Go to ⚓5⚓",
-			"note_kind": "go-to"
-		},
-		{
-			"timestamp": 1796034216723,
-			"move_to": "⚓5⚓"
-		},
-		{
-			"timestamp": 1796034217580,
-			"char": "↩"
-		},
-		{
-			"timestamp": 1796034218437,
-			"char": "s"
-		},
-		{
-			"timestamp": 1796034219294,
-			"char": "w"
-		},
-		{
-			"timestamp": 1796034220151,
-			"char": "a"
-		},
-		{
-			"timestamp": 1796034221008,
-			"char": "p"
-		},
-		{
-			"timestamp": 1796034221865,
-			"char": "p"
-		},
-		{
-			"timestamp": 1796034222722,
-			"char": "e"
-		},
-		{
-			"timestamp": 1796034223579,
-			"char": "d"
-		},
-		{
-			"timestamp": 1796034224436,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034225293,
-			"char": "="
-		},
-		{
-			"timestamp": 1796034226150,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034227007,
-			"char": "t"
-		},
-		{
-			"timestamp": 1796034227864,
+			"timestamp": 1796037486523,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034228721,
-			"char": "u"
+			"timestamp": 1796037487380,
+			"char": " "
 		},
 		{
-			"timestamp": 1796034229578,
+			"timestamp": 1796037488237,
+			"char": "s"
+		},
+		{
+			"timestamp": 1796037489094,
+			"char": "w"
+		},
+		{
+			"timestamp": 1796037489951,
+			"char": "a"
+		},
+		{
+			"timestamp": 1796037490808,
+			"char": "p"
+		},
+		{
+			"timestamp": 1796037491665,
+			"char": "p"
+		},
+		{
+			"timestamp": 1796037492522,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034230435,
+			"timestamp": 1796037493379,
+			"char": "d"
+		},
+		{
+			"timestamp": 1796037494236,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037495093,
+			"char": "="
+		},
+		{
+			"timestamp": 1796037495950,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037496807,
+			"char": "f"
+		},
+		{
+			"timestamp": 1796037497664,
+			"char": "a"
+		},
+		{
+			"timestamp": 1796037498521,
+			"char": "l"
+		},
+		{
+			"timestamp": 1796037499378,
+			"char": "s"
+		},
+		{
+			"timestamp": 1796037500235,
+			"char": "e"
+		},
+		{
+			"timestamp": 1796037501092,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796034231292,
+			"timestamp": 1796037502806,
+			"note": "Select the loop and press Tab to indent it properly. A selection and an indent are easy to miss (R_ALOUD): say what you select and why.",
+			"note_kind": "note"
+		},
+		{
+			"timestamp": 1796037503663,
+			"char": "↓"
+		},
+		{
+			"timestamp": 1796037504520,
+			"char": "►"
+		},
+		{
+			"timestamp": 1796037505377,
+			"char": "⇓"
+		},
+		{
+			"timestamp": 1796037506234,
+			"char": "⇓"
+		},
+		{
+			"timestamp": 1796037507091,
+			"char": "⇓"
+		},
+		{
+			"timestamp": 1796037507948,
+			"char": "⇓"
+		},
+		{
+			"timestamp": 1796037508805,
+			"char": "―"
+		},
+		{
+			"timestamp": 1796037509662,
+			"char": "►"
+		},
+		{
+			"timestamp": 1796037510519,
+			"char": "↩"
+		},
+		{
+			"timestamp": 1796037511376,
+			"char": "}"
+		},
+		{
+			"timestamp": 1796037512233,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037513090,
+			"char": "w"
+		},
+		{
+			"timestamp": 1796037513947,
+			"char": "h"
+		},
+		{
+			"timestamp": 1796037514804,
+			"char": "i"
+		},
+		{
+			"timestamp": 1796037515661,
+			"char": "l"
+		},
+		{
+			"timestamp": 1796037516518,
+			"char": "e"
+		},
+		{
+			"timestamp": 1796037517375,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037518232,
+			"char": "("
+		},
+		{
+			"timestamp": 1796037519089,
+			"char": "s"
+		},
+		{
+			"timestamp": 1796037519946,
+			"char": "w"
+		},
+		{
+			"timestamp": 1796037520803,
+			"char": "a"
+		},
+		{
+			"timestamp": 1796037521660,
+			"char": "p"
+		},
+		{
+			"timestamp": 1796037522517,
+			"char": "p"
+		},
+		{
+			"timestamp": 1796037523374,
+			"char": "e"
+		},
+		{
+			"timestamp": 1796037524231,
+			"char": "d"
+		},
+		{
+			"timestamp": 1796037525088,
+			"char": ")"
+		},
+		{
+			"timestamp": 1796037525945,
+			"char": ";"
+		},
+		{
+			"timestamp": 1796037527659,
+			"note": "Go to ⚓5⚓: Stop the loop",
+			"note_kind": "go-to"
+		},
+		{
+			"timestamp": 1796037527659,
+			"move_to": "⚓5⚓"
+		},
+		{
+			"timestamp": 1796037528516,
+			"char": "↩"
+		},
+		{
+			"timestamp": 1796037529373,
+			"char": "s"
+		},
+		{
+			"timestamp": 1796037530230,
+			"char": "w"
+		},
+		{
+			"timestamp": 1796037531087,
+			"char": "a"
+		},
+		{
+			"timestamp": 1796037531944,
+			"char": "p"
+		},
+		{
+			"timestamp": 1796037532801,
+			"char": "p"
+		},
+		{
+			"timestamp": 1796037533658,
+			"char": "e"
+		},
+		{
+			"timestamp": 1796037534515,
+			"char": "d"
+		},
+		{
+			"timestamp": 1796037535372,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037536229,
+			"char": "="
+		},
+		{
+			"timestamp": 1796037537086,
+			"char": " "
+		},
+		{
+			"timestamp": 1796037537943,
+			"char": "t"
+		},
+		{
+			"timestamp": 1796037538800,
+			"char": "r"
+		},
+		{
+			"timestamp": 1796037539657,
+			"char": "u"
+		},
+		{
+			"timestamp": 1796037540514,
+			"char": "e"
+		},
+		{
+			"timestamp": 1796037541371,
+			"char": ";"
+		},
+		{
+			"timestamp": 1796037542228,
 			"anchor": "⚓6⚓"
 		},
 		{
-			"timestamp": 1796034232149,
+			"timestamp": 1796037543085,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796034233863,
+			"timestamp": 1796037544799,
 			"note": "Go to Dev Tools: Checkpoint: the bars are sorted",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034233863,
+			"timestamp": 1796037544799,
 			"move_to": "DEV"
 		},
 		{
-			"timestamp": 1796034234720,
-			"note": "R_IMPROV: Improvise rarely. If a student asks for descending order, repeat the question aloud so that everyone hears it. The answer is a one-character change that we have just seen: tell the class they need not type along, change > back to <, run it, undo it, and resume the plan. A bigger question waits for the end.",
-			"note_kind": "note"
-		},
-		{
-			"timestamp": 1796034235577,
+			"timestamp": 1796037545656,
 			"note": "Go to ⚓6⚓: Stage 3: wait after every swap, and the bars show each one",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034235577,
+			"timestamp": 1796037545656,
 			"move_to": "script.js"
 		},
 		{
-			"timestamp": 1796034235577,
+			"timestamp": 1796037545656,
 			"move_to": "⚓6⚓"
 		},
 		{
-			"timestamp": 1796034236434,
+			"timestamp": 1796037546513,
 			"char": "↩"
 		},
 		{
-			"timestamp": 1796034237291,
+			"timestamp": 1796037547370,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034238148,
+			"timestamp": 1796037548227,
 			"char": "w"
 		},
 		{
-			"timestamp": 1796034239005,
+			"timestamp": 1796037549084,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034239862,
+			"timestamp": 1796037549941,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796034240719,
+			"timestamp": 1796037550798,
 			"char": "t"
 		},
 		{
-			"timestamp": 1796034241576,
+			"timestamp": 1796037551655,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034242433,
+			"timestamp": 1796037552512,
 			"char": "n"
 		},
 		{
-			"timestamp": 1796034243290,
+			"timestamp": 1796037553369,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034244147,
+			"timestamp": 1796037554226,
 			"char": "w"
 		},
 		{
-			"timestamp": 1796034245004,
+			"timestamp": 1796037555083,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034245861,
+			"timestamp": 1796037555940,
 			"char": "P"
 		},
 		{
-			"timestamp": 1796034246718,
+			"timestamp": 1796037556797,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034247575,
+			"timestamp": 1796037557654,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796034248432,
+			"timestamp": 1796037558511,
 			"char": "m"
 		},
 		{
-			"timestamp": 1796034249289,
+			"timestamp": 1796037559368,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796034250146,
+			"timestamp": 1796037560225,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796034251003,
+			"timestamp": 1796037561082,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034251860,
+			"timestamp": 1796037561939,
 			"char": "("
 		},
 		{
-			"timestamp": 1796034252717,
-			"char": "("
-		},
-		{
-			"timestamp": 1796034253574,
+			"timestamp": 1796037562796,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034254431,
+			"timestamp": 1796037563653,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034255288,
+			"timestamp": 1796037564510,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796034256145,
+			"timestamp": 1796037565367,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796034257002,
+			"timestamp": 1796037566224,
 			"char": "l"
 		},
 		{
-			"timestamp": 1796034257859,
+			"timestamp": 1796037567081,
 			"char": "v"
 		},
 		{
-			"timestamp": 1796034258716,
+			"timestamp": 1796037567938,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034259573,
-			"char": ")"
-		},
-		{
-			"timestamp": 1796034260430,
+			"timestamp": 1796037568795,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034261287,
+			"timestamp": 1796037569652,
 			"char": "="
 		},
 		{
-			"timestamp": 1796034262144,
+			"timestamp": 1796037570509,
 			"char": ">"
 		},
 		{
-			"timestamp": 1796034263001,
+			"timestamp": 1796037571366,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034263858,
+			"timestamp": 1796037572223,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796034264715,
+			"timestamp": 1796037573080,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034265572,
+			"timestamp": 1796037573937,
 			"char": "t"
 		},
 		{
-			"timestamp": 1796034266429,
+			"timestamp": 1796037574794,
 			"char": "T"
 		},
 		{
-			"timestamp": 1796034267286,
+			"timestamp": 1796037575651,
 			"char": "i"
 		},
 		{
-			"timestamp": 1796034268143,
+			"timestamp": 1796037576508,
 			"char": "m"
 		},
 		{
-			"timestamp": 1796034269000,
+			"timestamp": 1796037577365,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034269857,
+			"timestamp": 1796037578222,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796034270714,
+			"timestamp": 1796037579079,
 			"char": "u"
 		},
 		{
-			"timestamp": 1796034271571,
+			"timestamp": 1796037579936,
 			"char": "t"
 		},
 		{
-			"timestamp": 1796034272428,
+			"timestamp": 1796037580793,
 			"char": "("
 		},
 		{
-			"timestamp": 1796034273285,
+			"timestamp": 1796037581650,
 			"char": "r"
 		},
 		{
-			"timestamp": 1796034274142,
+			"timestamp": 1796037582507,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034274999,
+			"timestamp": 1796037583364,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796034275856,
+			"timestamp": 1796037584221,
 			"char": "o"
 		},
 		{
-			"timestamp": 1796034276713,
+			"timestamp": 1796037585078,
 			"char": "l"
 		},
 		{
-			"timestamp": 1796034277570,
+			"timestamp": 1796037585935,
 			"char": "v"
 		},
 		{
-			"timestamp": 1796034278427,
+			"timestamp": 1796037586792,
 			"char": "e"
 		},
 		{
-			"timestamp": 1796034279284,
+			"timestamp": 1796037587649,
 			"char": ","
 		},
 		{
-			"timestamp": 1796034280141,
+			"timestamp": 1796037588506,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034280998,
+			"timestamp": 1796037589363,
 			"char": "3"
 		},
 		{
-			"timestamp": 1796034281855,
+			"timestamp": 1796037590220,
 			"char": "0"
 		},
 		{
-			"timestamp": 1796034282712,
+			"timestamp": 1796037591077,
 			"char": "0"
 		},
 		{
-			"timestamp": 1796034283569,
+			"timestamp": 1796037591934,
 			"char": ")"
 		},
 		{
-			"timestamp": 1796034284426,
+			"timestamp": 1796037592791,
 			"char": ")"
 		},
 		{
-			"timestamp": 1796034285283,
+			"timestamp": 1796037593648,
 			"char": ";"
 		},
 		{
-			"timestamp": 1796034286140,
+			"timestamp": 1796037594505,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796034287854,
-			"note": "R_DEBUG: Debug in front of the class as soon as there is something to run. Show where the error appears, read it aloud, and trace it to its line. This is the planned syntax error of R_REHEARSE.",
+			"timestamp": 1796037596219,
+			"note": "R_DEBUG: Debug in front of the class. Show where the error appears, read it aloud, and trace it to its line. This is the planned syntax error of R_REHEARSE.",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796034288711,
-			"note": "Go to Dev Tools: Planned mistake: the bars are gone. Read the console aloud: await is only valid in async functions, and then array is not defined, again and again, because the error stopped the whole file, the array included",
-			"note_kind": "go-to"
-		},
-		{
-			"timestamp": 1796034288711,
-			"move_to": "DEV"
-		},
-		{
-			"timestamp": 1796034289568,
+			"timestamp": 1796037597076,
 			"note": "Go to ⚓3⚓: The fix: make bubbleSort async",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034289568,
-			"move_to": "script.js"
-		},
-		{
-			"timestamp": 1796034289568,
+			"timestamp": 1796037597076,
 			"move_to": "⚓3⚓"
 		},
 		{
-			"timestamp": 1796034290425,
+			"timestamp": 1796037597933,
 			"char": "◄"
 		},
 		{
-			"timestamp": 1796034291282,
+			"timestamp": 1796037598790,
 			"char": "a"
 		},
 		{
-			"timestamp": 1796034292139,
+			"timestamp": 1796037599647,
 			"char": "s"
 		},
 		{
-			"timestamp": 1796034292996,
+			"timestamp": 1796037600504,
 			"char": "y"
 		},
 		{
-			"timestamp": 1796034293853,
+			"timestamp": 1796037601361,
 			"char": "n"
 		},
 		{
-			"timestamp": 1796034294710,
+			"timestamp": 1796037602218,
 			"char": "c"
 		},
 		{
-			"timestamp": 1796034295567,
+			"timestamp": 1796037603075,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034296424,
+			"timestamp": 1796037603932,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796034298138,
+			"timestamp": 1796037605646,
+			"note": "R_IMPROV: Improvise rarely. Small things are OK, like if a  student asks what 300 is, you can demonstrate other frame rates.",
+			"note_kind": "note"
+		},
+		{
+			"timestamp": 1796037606503,
 			"note": "Go to Dev Tools: Checkpoint: the bars sort one swap at a time",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034298138,
+			"timestamp": 1796037606503,
 			"move_to": "DEV"
 		},
 		{
-			"timestamp": 1796034298995,
-			"note": "R_COMMENT: When a removal matters, comment the code out rather than delete it. A deletion is gone in a moment, and many students keep the deleted code; a comment shows the change and leaves everyone with the same program.",
-			"note_kind": "note"
-		},
-		{
-			"timestamp": 1796034299852,
-			"note": "Go to ⚓8⚓: The logs have done their job: comment them out",
+			"timestamp": 1796037607360,
+			"note": "Go to ⚓2⚓: R_COMMENT: When a removal matters, comment the code out rather than delete it. A deletion is gone in a moment, and many students keep the deleted code; a comment shows the change and leaves everyone with the same program.",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034299852,
+			"timestamp": 1796037607360,
 			"move_to": "script.js"
 		},
 		{
-			"timestamp": 1796034299852,
-			"move_to": "⚓8⚓"
-		},
-		{
-			"timestamp": 1796034300709,
-			"char": "◄"
-		},
-		{
-			"timestamp": 1796034301566,
-			"char": "/"
-		},
-		{
-			"timestamp": 1796034302423,
-			"char": "/"
-		},
-		{
-			"timestamp": 1796034303280,
-			"char": " "
-		},
-		{
-			"timestamp": 1796034304994,
-			"note": "Go to ⚓2⚓",
-			"note_kind": "go-to"
-		},
-		{
-			"timestamp": 1796034304994,
+			"timestamp": 1796037607360,
 			"move_to": "⚓2⚓"
 		},
 		{
-			"timestamp": 1796034305851,
+			"timestamp": 1796037608217,
 			"char": "◄"
 		},
 		{
-			"timestamp": 1796034306708,
+			"timestamp": 1796037609074,
 			"char": "/"
 		},
 		{
-			"timestamp": 1796034307565,
+			"timestamp": 1796037609931,
 			"char": "/"
 		},
 		{
-			"timestamp": 1796034308422,
+			"timestamp": 1796037610788,
 			"char": " "
 		},
 		{
-			"timestamp": 1796034309279,
+			"timestamp": 1796037611645,
 			"char": "💾"
 		},
 		{
-			"timestamp": 1796034310993,
+			"timestamp": 1796037613359,
 			"note": "Go to Dev Tools: Checkpoint: the same sort, and no array in the console",
 			"note_kind": "go-to"
 		},
 		{
-			"timestamp": 1796034310993,
+			"timestamp": 1796037613359,
 			"move_to": "DEV"
 		},
 		{
-			"timestamp": 1796034311850,
-			"note": "Assignment (R_INTERESTING, in the last note): color the two bars being compared, and add a slider for the speed. Collect every student's code before they leave.",
+			"timestamp": 1796037614216,
+			"note": "R_INTERESTING: The bar animation is more interesting than just relying on the console to log the array. It may also make students want to experiment with it by changing colors, speeds, and even more advanced animations like: https://radufromfinland.com/projects/sorting_advanced\n\nR_FEEDBACK: Give every student personal feedback on their follow-along code, ideally the same day. Congratulate those whose code matches the lesson's; give the others the smallest set of corrections that makes their program work.\n\nR_REVIEW: Identify cheating attempts (shared code), find the moments on the timeline that lost many students, revise the plan and the rules (if needed).",
 			"note_kind": "note"
 		},
 		{
-			"timestamp": 1796034312707,
-			"note": "R_FEEDBACK: Give every student personal feedback on their code, ideally the same day. Congratulate those whose code matches the lesson's; give the others the smallest set of corrections that makes their program work, so that they can finish the project. Feedback should reach the teacher too: invite a colleague, or record the lesson.",
-			"note_kind": "note"
-		},
-		{
-			"timestamp": 1796034313564,
-			"note": "R_REVIEW: Read the lesson before the students. Before writing the feedback, remove the copies, find the moments on the timeline that lost many students, check them against causes on the teacher's side of the screen, and revise the plan there rather than correct the students.",
-			"note_kind": "note"
-		},
-		{
-			"timestamp": 1796034314421,
-			"note": "The rules for planning a lesson and for starting one, gathered here so that the lesson itself starts with the code.\n\nR_REHEARSE: Plan the order of the code, the talking points, the pauses, the questions, and the debugging moments, and rehearse the plan before class (Tools > Simulator). Mistakes are planned, never accidental. This lesson has two: a < that sorts in reverse (a logic error), and an await without async (a syntax error).\n\nR_SPEED: Consider the students' speed when deciding how much code a lesson holds. Measure how fast they type correct code at the start of the course, for example with the hackeRacer typing race. This lesson types about 440 key presses: about 5.5 minutes of typing at 80 correct keystrokes a minute, before any pause.\n\nR_INTERESTING: Code projects that interest the students, simple enough for a working version to be built in class and completed at home. Here: a sorting visualizer. At home, the students color the two bars being compared and add a slider for the speed.\n\nR_EDITOR: Make every editor in the room behave like the teacher's. Before typing, check that every student's editor has suggestions, auto-closing, and the AI assistant off, as the teacher's has. Check again whenever the settings are meant to change.\n\nR_VISIBILITY: Keep the code that the students need in view at all times. The editor on the left, the page on the right with its console below; a big font, dark text on a light background, and notifications off. Ask the back row whether they can read the code.\n\nR_FIRST: If this is the class's first live-coded lesson, treat it as a rehearsal of the routine rather than as content to be mastered. Say so, and expect a student's first lesson to be the one they follow worst.\n\nR_ROUTINE: Agree with the students on the routine. Type along. A pause is for catching up; whoever is up to date predicts the next step, or writes it before the teacher does. When behind, repair rather than copy, and never pass code around. Questions go to everyone: a show of hands, or cards marked A to D.\n\nR_MONITOR: Read the room from among the students: carry the phone and walk. Watch who is still typing and who is stuck. Never touch a student's keyboard; talk them through the fix. Step in yourself only for a technical problem.\n\nR_PASTE: Keep sequences of copy and paste out of the follow-along: generate the repeated code, hand it out, or say that following that part is optional. Here the page's own code draws the ten bars from the array, so nothing is pasted.",
+			"timestamp": 1796037615073,
+			"note": "Summary:\n\nR_REHEARSE: Plan the order of the code, the talking points, the pauses, the questions, and the debugging moments, and rehearse the plan before class (Tools > Simulator). Mistakes are planned, never accidental. This lesson has two: a < that sorts in reverse (a logic error), and an await without async (a syntax error).\n\nR_SPEED: Consider the students' speed when deciding how much code a lesson holds. Measure how fast they type correct code at the start of the course, for example with the hackeRacer typing race: https://radufromfinland.com/projects/hackeracer\n\nR_EDITOR: Make every editor in the room behave like the teacher's. Before typing, check that every student's editor has suggestions, auto-closing, and the AI assistant off, as the teacher's has. Check again if the settings need to be changed at some point.\n\nR_VISIBILITY: Keep the code that the students need in view at all times. The editor on the left, the page on the right with its console below; a big font, dark text on a light background, and notifications off. Move around and watch the screen from different places to make sure everything can be seen.\n\nR_FIRST: If this is the class's first live-coded lesson, treat it as a rehearsal of the routine rather than as content to be mastered. Say so, and expect a student's first lesson to be the one they follow worst.\n\nR_ROUTINE: Agree with the students on the routine. Type along. A pause is for catching up; The teacher may give additional tasks to those who are ready first.\n\nR_MONITOR: Read the room from among the students: carry the phone and walk. Watch who is still typing and who is stuck. Never touch a student's keyboard; talk them through the fix. Step in yourself only for a technical problem; let students discover the other problems themselves.\n\nR_PASTE: Keep sequences of copy and paste to a minimum or allow enough time for students to reproduce. Consider adding diagrams if needed.",
 			"note_kind": "note"
 		}
 	]
