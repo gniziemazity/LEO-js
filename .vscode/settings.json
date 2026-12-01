@@ -1,5 +1,8 @@
 {
 	"editor.formatOnSave": true,
+	"[latex]": {
+		"editor.formatOnSave": false
+	},
 	"workbench.colorTheme": "Ice Contrast",
 	"files.associations": {
 		"*.leo": "json",

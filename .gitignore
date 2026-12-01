@@ -12,6 +12,7 @@ CLAUDE.md
 /dist/
 /ideas/
 /plans/logs/
+/plans/*/logs/
 /settings/yt_settings.json
 /lesson_tools/.grades_session.json
 /lesson_tools/.last_folder
