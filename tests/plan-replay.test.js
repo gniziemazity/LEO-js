@@ -51,11 +51,22 @@ test("the first visit to a file has nothing to show", () => {
 	);
 });
 
-test("MAIN and DEV show their own editor the same way", () => {
+test("MAIN shows its own editor; DEV never shows what was typed there before", () => {
 	const r = extractGoToExcerpt("MAIN", 4, FILE_PLAN, 0, 0);
 	assert.deepEqual(r.lines, ["<p>"]);
 	assert.equal(r.anchorCol, 3);
-	assert.equal(extractGoToExcerpt("DEV", 4, FILE_PLAN), null);
+	const devPlan = [
+		{ type: "go-to", target: "DEV" },
+		{ type: "code", text: "console.log(1)↩" },
+		{ type: "go-to", target: "MAIN" },
+		{ type: "code", text: "<p>" },
+		{ type: "go-to", target: "DEV" },
+	];
+	assert.equal(
+		extractGoToExcerpt("DEV", 4, devPlan),
+		null,
+		"earlier console commands read as if they had to be typed next",
+	);
 	assert.equal(
 		extractGoToExcerpt("MAIN", 2, FILE_PLAN),
 		null,

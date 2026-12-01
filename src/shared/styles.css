@@ -2003,11 +2003,14 @@ body.side-left .overlay-chrome-close {
 	top: var(--pad-header-gap);
 }
 
-.popup-title-row {
-	display: flex;
-	align-items: baseline;
-	flex-wrap: wrap;
-	gap: 10px;
+.popup-note-below {
+	flex: 0 0 auto;
+	margin-top: 12px;
+}
+
+.popup-modal > .popup-note-below {
+	align-self: flex-start;
+	margin-right: 120px;
 }
 
 .popup-note {

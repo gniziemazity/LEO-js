@@ -150,10 +150,10 @@ class DeskPopup {
 		const el = this._open("go-to");
 		const canTypeName = mode === "file" && !!typeName;
 		this._title(el, goToPopupTitle({ mode, excerpt, typeName }));
-		if (note) this._panel(el, "popup-note", note);
 		const named = mode !== "anchor";
 		if (named) this._goToName(el, target);
 		if (!this._excerptBody(el, excerpt) && !named) this._goToName(el, target);
+		if (note) this._panel(el, "popup-note popup-note-below", note);
 		const row = this._actions(el);
 		if (canTypeName) {
 			this._button(row, "Type name", () =>

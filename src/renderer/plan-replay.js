@@ -275,6 +275,7 @@ function computeExcerptFor(target, editors, active, before, after) {
 	const t = classifyGoToTarget(target);
 
 	if (t.mode !== "anchor") {
+		if (t.mode === "dev") return null;
 		const name = t.mode === "file" ? t.target : t.mode;
 		const state = editors[name];
 		if (!state || !state.text) return null;

@@ -123,6 +123,45 @@ test("a file go-to names the file above the code it lands in", () => {
 	assert.equal(popup.el.children[3].className, "desk-popup-actions");
 });
 
+test("the note on what to say comes after where the go-to lands", () => {
+	const order = (payload) => {
+		const { popup } = build();
+		popup.showGoTo({ ...payload, note: "now the handler" });
+		return popup.el.children.map((c) =>
+			/popup-note/.test(c.className) ? "note" : c.textContent || c.className,
+		);
+	};
+	assert.deepEqual(
+		order({
+			mode: "file",
+			target: "app.js",
+			excerpt: { ...SNIPPET, switchTo: null },
+		}),
+		[
+			"Go to:",
+			"app.js",
+			"excerpt-view desk-popup-body",
+			"note",
+			"desk-popup-actions",
+		],
+	);
+	assert.deepEqual(
+		order({ mode: "anchor", target: "⚓7⚓", excerpt: SNIPPET }),
+		[
+			"Go to (app.js):",
+			"excerpt-view desk-popup-body",
+			"note",
+			"desk-popup-actions",
+		],
+	);
+	assert.deepEqual(order({ mode: "dev", target: "DEV", excerpt: null }), [
+		"Go to:",
+		"Dev Tools",
+		"note",
+		"desk-popup-actions",
+	]);
+});
+
 test("an anchor that cannot be found falls back to its name", () => {
 	const { popup } = build();
 	popup.showGoTo({

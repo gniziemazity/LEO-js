@@ -65,19 +65,20 @@ test("a wide snippet scrolls instead of pushing the buttons away", () => {
 	);
 });
 
-test("the note rides on the title line, not a band under it", () => {
-	const html = fs.readFileSync(path.join(SRC, "remote.html"), "utf-8");
-	const row = /<div class="popup-title popup-title-row">[\s\S]*?<\/div>/.exec(
-		html,
+test("the note on what to say comes after where the go-to lands", () => {
+	const html = read("remote.html");
+	const at = (id) => html.indexOf(`id="${id}"`);
+	const ids = ["gtoTitle", "gtoTarget", "gtoExcerpt", "gtoNote", "gtoActions"];
+	for (const id of ids) assert.ok(at(id) > 0, id);
+	assert.deepEqual(
+		[...ids].sort((a, b) => at(a) - at(b)),
+		ids,
+		"title, target, code, then the note",
 	);
-	assert.ok(row, "the title and the note share one row element");
-	assert.match(row[0], /id="gtoTitle"/);
-	assert.match(row[0], /id="gtoNote"/);
-	const css = read("shared/styles.css");
 	assert.match(
-		css,
-		/\.popup-title-row \{[\s\S]*?display: flex/,
-		"a block note would push the target down a line",
+		read("shared/styles.css"),
+		/\.popup-note-below \{[\s\S]*?flex: 0 0 auto/,
+		"the code shrinks and scrolls, so the note under it stays on screen",
 	);
 });
 
