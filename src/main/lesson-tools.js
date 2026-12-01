@@ -308,14 +308,44 @@ function writeGradesSession(folder) {
 	} catch (_) {}
 }
 
+let _settingsManager = null;
+
+function setSettingsManager(settingsManager) {
+	_settingsManager = settingsManager;
+}
+
+function noteColors() {
+	const c = _settingsManager && _settingsManager.get("colors");
+	if (!c) return null;
+	return {
+		note: c.noteColor,
+		question: c.questionColor,
+		goTo: c.goToColor,
+		goToText: c.goToTextColor,
+		image: c.imageColor,
+	};
+}
+
+function pushNoteColors(win) {
+	const colors = noteColors();
+	if (!colors || win.isDestroyed()) return;
+	win.webContents
+		.executeJavaScript(
+			`window.__leoApplyNoteColors && window.__leoApplyNoteColors(${JSON.stringify(colors)});`,
+		)
+		.catch(() => {});
+}
+
 function lessonToolUrl(tool) {
 	const ctx = currentCourseContext();
 	if (ctx) writeGradesSession(ctx.courseRoot);
-	let url = `http://127.0.0.1:${_LESSON_TOOLS_PORT}/${tool.file}`;
+	const params = new URLSearchParams();
 	if (ctx && tool.perLesson) {
-		url += `?lesson=${encodeURIComponent(ctx.lesson)}&group=lessons`;
+		params.set("lesson", ctx.lesson);
+		params.set("group", "lessons");
 	}
-	return url;
+	const qs = params.toString();
+	return `http://127.0.0.1:${_LESSON_TOOLS_PORT}/${tool.file}${qs ? "?" + qs : ""}`;
 }
 
 const _LESSON_TOOL_PAGES = new Set([
@@ -363,12 +393,34 @@ function enableDevToolsShortcut(win) {
 	});
 }
 
-function wireLessonToolNav(win, tool) {
+function lessonToolPage(url) {
+	return new URL(url).pathname.replace(/^\//, "").toLowerCase();
+}
+
+function showsSimulator(win) {
+	try {
+		return lessonToolPage(win.webContents.getURL()) === SIMULATOR_TOOL.file;
+	} catch (_) {
+		return false;
+	}
+}
+
+function lessonToolLabel(file) {
+	const tool = LESSON_TOOLS.find((t) => t.file === file);
+	if (tool) return tool.label;
+	const name = file.replace(/\.html$/, "");
+	return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function wireLessonToolNav(win, file) {
 	enableDevToolsShortcut(win);
-	win.webContents.setWindowOpenHandler(({ url }) => {
+	win.webContents.setWindowOpenHandler(({ url, frameName }) => {
 		if (isLessonToolPageUrl(url)) {
 			setImmediate(() => {
-				if (!win.isDestroyed()) win.loadURL(url);
+				if (frameName && !frameName.startsWith("_")) {
+					const page = lessonToolPage(url);
+					showToolWindow(page, lessonToolLabel(page), url);
+				} else if (!win.isDestroyed()) win.loadURL(url);
 			});
 		} else if (/^https?:\/\//i.test(url)) {
 			shell.openExternal(url);
@@ -376,8 +428,11 @@ function wireLessonToolNav(win, tool) {
 		return { action: "deny" };
 	});
 	win.webContents.on("did-navigate", (_e, navUrl) => {
-		const entry = lessonToolWindows.get(tool.file);
+		const entry = lessonToolWindows.get(file);
 		if (entry && entry.win === win) entry.url = navUrl;
+	});
+	win.webContents.on("did-finish-load", () => {
+		if (showsSimulator(win)) pushNoteColors(win);
 	});
 	const nav = () => win.webContents.navigationHistory;
 	win.on("app-command", (_e, cmd) => {
@@ -397,38 +452,42 @@ function ensureLessonToolsServer(cb) {
 	ensureServer({ env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" } }, cb);
 }
 
+function showToolWindow(file, label, url) {
+	const entry = lessonToolWindows.get(file);
+	if (entry && !entry.win.isDestroyed()) {
+		if (entry.url !== url) {
+			entry.win.loadURL(url);
+			entry.url = url;
+		} else if (showsSimulator(entry.win)) {
+			pushNoteColors(entry.win);
+		}
+		if (entry.win.isMinimized()) entry.win.restore();
+		entry.win.show();
+		entry.win.focus();
+		return;
+	}
+	const win = new BrowserWindow({
+		width: 1280,
+		height: 860,
+		title: label,
+		icon: path.join(__dirname, "../shared/icon.ico"),
+		autoHideMenuBar: true,
+		webPreferences: {
+			nodeIntegration: false,
+			contextIsolation: true,
+			preload: path.join(__dirname, "lesson-tools-preload.js"),
+		},
+	});
+	win.setMenu(null);
+	wireLessonToolNav(win, file);
+	win.loadURL(url);
+	win.on("closed", () => lessonToolWindows.delete(file));
+	lessonToolWindows.set(file, { win, url });
+}
+
 function openLessonTool(tool) {
 	const url = lessonToolUrl(tool);
-	ensureLessonToolsServer(() => {
-		const entry = lessonToolWindows.get(tool.file);
-		if (entry && !entry.win.isDestroyed()) {
-			if (entry.url !== url) {
-				entry.win.loadURL(url);
-				entry.url = url;
-			}
-			if (entry.win.isMinimized()) entry.win.restore();
-			entry.win.show();
-			entry.win.focus();
-			return;
-		}
-		const win = new BrowserWindow({
-			width: 1280,
-			height: 860,
-			title: tool.label,
-			icon: path.join(__dirname, "../shared/icon.ico"),
-			autoHideMenuBar: true,
-			webPreferences: {
-				nodeIntegration: false,
-				contextIsolation: true,
-				preload: path.join(__dirname, "lesson-tools-preload.js"),
-			},
-		});
-		win.setMenu(null);
-		wireLessonToolNav(win, tool);
-		win.loadURL(url);
-		win.on("closed", () => lessonToolWindows.delete(tool.file));
-		lessonToolWindows.set(tool.file, { win, url });
-	});
+	ensureLessonToolsServer(() => showToolWindow(tool.file, tool.label, url));
 }
 
 const _VIS_HTML = path.join(__dirname, "../../lesson_tools/simulator.html");
@@ -452,29 +511,31 @@ function openSimulatorWindow(logFilePath) {
 		});
 		if (result.error) {
 			payload = {
-				filePath: logFilePath,
 				micro: null,
 				error: `Could not run Python (${py}): ${result.error.message}`,
 			};
 		} else if (result.status === 0) {
 			try {
 				const micro = JSON.parse(result.stdout);
-				payload = { filePath: logFilePath, micro, lessonFile, error: null };
+				payload = { micro, lessonFile, error: null };
 			} catch (e) {
 				payload = {
-					filePath: logFilePath,
 					micro: null,
 					error: `JSON parse error: ${e.message}`,
 				};
 			}
 		} else {
 			payload = {
-				filePath: logFilePath,
 				micro: null,
 				error: result.stderr || `Python exited with code ${result.status}`,
 			};
 		}
 		payload.loadedAt = stamp;
+		if (lessonFile) {
+			const imagesDir = path.join(path.dirname(lessonFile), "images");
+			if (fs.existsSync(imagesDir))
+				payload.imagesBase = folderUrl(imagesDir);
+		}
 
 		try {
 			const resDir = path.resolve(
@@ -515,10 +576,16 @@ function openSimulatorWindow(logFilePath) {
 	});
 	simulatorWindow.setMenu(null);
 	enableDevToolsShortcut(simulatorWindow);
+	simulatorWindow.webContents.setWindowOpenHandler(({ url }) => {
+		if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+		return { action: "deny" };
+	});
 	const target = simulatorWindow;
 
 	target.webContents.once("did-finish-load", () => {
-		if (target.isDestroyed() || !payload) return;
+		if (target.isDestroyed()) return;
+		pushNoteColors(target);
+		if (!payload) return;
 		target.webContents
 			.executeJavaScript(
 				`window.__leoApplySimulatorData && window.__leoApplySimulatorData(${JSON.stringify(payload)});`,
@@ -558,4 +625,5 @@ module.exports = {
 	folderUrl,
 	closeToolWindows,
 	isDevToolsShortcut,
+	setSettingsManager,
 };

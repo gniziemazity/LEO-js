@@ -32,6 +32,13 @@ def expand_events(events: list) -> list:
             micro.append(("switch_editor", current_editor, ts, DELAY_OPS))
             continue
 
+        if "note" in ev:
+            step = ("note", ev["note"], ts, DELAY_OPS, ev.get("note_kind") or "note")
+            if ev.get("pin") is True:
+                step += (True,)
+            micro.append(step)
+            continue
+
         editor = current_editor
 
         if "char" in ev:

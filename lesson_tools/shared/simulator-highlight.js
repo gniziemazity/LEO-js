@@ -227,7 +227,13 @@ function fmtTs(tsMs) {
 	}
 }
 
-function renderEditorHtml(textState, cursorVisible = true, fileType = "html") {
+function renderEditorHtml(
+	textState,
+	cursorVisible = true,
+	fileType = "html",
+	shadePct = null,
+	anchorPos = null,
+) {
 	const text = textState.text;
 	const cur = textState.cursor;
 
@@ -243,23 +249,31 @@ function renderEditorHtml(textState, cursorVisible = true, fileType = "html") {
 	}
 
 	let html = "";
-	let currentColor = null;
+	let currentKey = null;
 
 	function closeSpan() {
-		if (currentColor) {
+		if (currentKey) {
 			html += "</span>";
-			currentColor = null;
+			currentKey = null;
 		}
 	}
-	function openSpan(col) {
-		if (col !== currentColor) {
-			closeSpan();
-			html += `<span style="color:${col}">`;
-			currentColor = col;
-		}
+	const shade = (pct) =>
+		pct
+			? `background:color-mix(in srgb, var(--clr-red) ${pct}%, transparent)`
+			: "";
+	function openSpan(col, pct) {
+		const key = `${col || ""}|${pct}`;
+		if (key === currentKey) return;
+		closeSpan();
+		html += `<span style="${col ? `color:${col};` : ""}${shade(pct)}">`;
+		currentKey = key;
 	}
 
 	for (let i = 0; i <= text.length; i++) {
+		if (i === anchorPos) {
+			closeSpan();
+			html += '<span class="vis-anchor"></span>';
+		}
 		if (i === cur && cursorVisible) {
 			closeSpan();
 			html += '<span class="vis-cursor">|</span>';
@@ -267,12 +281,15 @@ function renderEditorHtml(textState, cursorVisible = true, fileType = "html") {
 		if (i === text.length) break;
 		const ch = text[i];
 		const col = colorAt[i];
-		if (col) openSpan(col);
+		const pct = shadePct ? shadePct[i] || 0 : 0;
+		if (col || pct) openSpan(col, pct);
 		else closeSpan();
 		if (ch === "\n") html += "<br>";
 		else if (ch === "\t") {
 			closeSpan();
-			html += '<span class="vis-tab">    </span>';
+			html += pct
+				? `<span class="vis-tab" style="${shade(pct)}">    </span>`
+				: '<span class="vis-tab">    </span>';
 		} else html += escHtml(ch);
 	}
 	closeSpan();
@@ -280,5 +297,10 @@ function renderEditorHtml(textState, cursorVisible = true, fileType = "html") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-	module.exports = { HL_COLORS, HL_PRIORITY, buildHighlightSpans };
+	module.exports = {
+		HL_COLORS,
+		HL_PRIORITY,
+		buildHighlightSpans,
+		renderEditorHtml,
+	};
 }

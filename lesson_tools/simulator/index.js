@@ -21,6 +21,13 @@ const _SIM_LOG_RANK = (name) => {
 	return 4;
 };
 
+let _noteColors = null;
+
+window.__leoApplyNoteColors = (colors) => {
+	_noteColors = colors;
+	if (vis) vis._applyNoteColors(colors);
+};
+
 async function _simReadImageUris(pathMap) {
 	const imageUris = {};
 	await Promise.all(
@@ -48,12 +55,26 @@ async function _simReadStudentNameMap(pathMap) {
 	}
 }
 
+function _simLogPayload(data, extra) {
+	const events = data?.events || data?.keyPresses || [];
+	if (!Array.isArray(events) || !events.length) return null;
+	return {
+		micro: expandEvents(withLogNotes(events)),
+		events,
+		error: null,
+		lessonFile: data?.lessonFile || null,
+		interactions: events.filter((e) => e.interaction),
+		...extra,
+	};
+}
+
 async function _simLoadFromFileMap(
 	pathMap,
 	lessonName,
 	loadFromData,
 	seekStep,
 	seekTs,
+	imagesBase = "",
 ) {
 	const isLogCandidate = (f) => {
 		const n = f.name.toLowerCase();
@@ -76,29 +97,47 @@ async function _simLoadFromFileMap(
 				typeof file.text === "function"
 					? await file.text()
 					: await readFileText(file);
-			const data = JSON.parse(text);
-			const events = data?.events || data?.keyPresses || [];
-			if (!Array.isArray(events) || !events.length) continue;
-			const imageUris = await _simReadImageUris(pathMap);
-			const studentNameMap = await _simReadStudentNameMap(pathMap);
-			const micro = expandEvents(events);
-			loadFromData({
-				filePath: file.name,
-				micro,
-				events,
-				error: null,
-				imageUris,
-				lessonFile: data?.lessonFile || null,
+			const payload = _simLogPayload(JSON.parse(text), {
+				imagesBase,
 				lessonName,
-				interactions: events.filter((e) => e.interaction),
-				studentNameMap,
 				seekStep,
 				seekTs,
+				fileMap: pathMap,
+				basis: parseToolParams().basis,
 			});
+			if (!payload) continue;
+			payload.imageUris = await _simReadImageUris(pathMap);
+			payload.studentNameMap = await _simReadStudentNameMap(pathMap);
+			loadFromData(payload);
 			return true;
 		} catch {}
 	}
 	return false;
+}
+
+async function _trySimAutoloadFromLogUrl(raw, loadFromData, seekStep, seekTs) {
+	let url;
+	try {
+		url = new URL(raw, location.href);
+	} catch {
+		return false;
+	}
+	if (!simLogUrlAllowed(url, location.origin)) {
+		console.warn("[Simulator] log URL not allowed:", url.href);
+		return false;
+	}
+	const r = await fetch(url);
+	if (!r.ok) return false;
+	const name = decodeURIComponent(url.pathname.split("/").pop() || "log");
+	const payload = _simLogPayload(await r.json(), {
+		imagesBase: new URL("images/", url).href,
+		lessonName: name.replace(/\.(log|json)$/i, ""),
+		seekStep,
+		seekTs,
+	});
+	if (!payload) return false;
+	loadFromData(payload);
+	return true;
 }
 
 async function _trySimAutoloadFromUrlParams(loadFromData, seekStep, seekTs) {
@@ -113,6 +152,7 @@ async function _trySimAutoloadFromUrlParams(loadFromData, seekStep, seekTs) {
 		loadFromData,
 		seekStep,
 		seekTs,
+		ds.rootUrl ? new URL("plans/images/", ds.rootUrl).href : "",
 	);
 }
 
@@ -126,6 +166,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 		);
 	}
 	vis = new Simulator();
+	vis._applyNoteColors(_noteColors);
 
 	const landing = document.getElementById("lv-landing");
 	const btnOpen = document.getElementById("btn-open-log");
@@ -143,16 +184,24 @@ document.addEventListener("DOMContentLoaded", async () => {
 	}
 
 	const params = parseToolParams();
+	const logUrl = new URLSearchParams(location.search).get("log");
 
 	let urlAutoloaded = false;
-	if (params.lesson) {
+	if (params.lesson || logUrl) {
 		showLoading(true);
 		try {
-			urlAutoloaded = await _trySimAutoloadFromUrlParams(
-				loadFromData,
-				params.step,
-				params.ts,
-			);
+			urlAutoloaded = logUrl
+				? await _trySimAutoloadFromLogUrl(
+						logUrl,
+						loadFromData,
+						params.step,
+						params.ts,
+					)
+				: await _trySimAutoloadFromUrlParams(
+						loadFromData,
+						params.step,
+						params.ts,
+					);
 		} catch (e) {
 			console.warn("[Simulator] URL-param autoload failed:", e);
 		}
@@ -201,17 +250,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 			});
 			if (!fh) return;
 			const file = await fh.getFile();
-			const json = JSON.parse(await file.text());
-			const events = json.events || [];
-			const micro = expandEvents(events);
-			loadFromData({
-				filePath: file.name,
-				micro,
-				events,
-				error: null,
-				lessonFile: json?.lessonFile || null,
-				interactions: events.filter((e) => e.interaction),
-			});
+			const payload = _simLogPayload(JSON.parse(await file.text()));
+			if (!payload) {
+				alert("No events found in that log file.");
+				return;
+			}
+			loadFromData(payload);
 		} catch (e) {
 			if (e.name !== "AbortError") alert("Failed to load log: " + e.message);
 		}

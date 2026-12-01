@@ -33,6 +33,23 @@ class Seekbar {
 		}
 		this.el.appendChild(frag);
 	}
+	renderDivergence(shades) {
+		this.el.classList.toggle("divergence-on", !!shades);
+		if (!shades) {
+			this.el.style.backgroundImage = "";
+			return;
+		}
+		const n = shades.length;
+		const stops = [];
+		for (let i = 0; i < n; ) {
+			let j = i + 1;
+			while (j < n && shades[j] === shades[i]) j++;
+			const c = `color-mix(in srgb, var(--clr-red) ${shades[i]}%, var(--clr-white))`;
+			stops.push(`${c} ${(i / n) * 100}%`, `${c} ${(j / n) * 100}%`);
+			i = j;
+		}
+		this.el.style.backgroundImage = `linear-gradient(to right, ${stops.join(", ")})`;
+	}
 	drawFrac(frac) {
 		this.fill.style.width = `${Math.max(0, Math.min(1, frac)) * 100}%`;
 	}

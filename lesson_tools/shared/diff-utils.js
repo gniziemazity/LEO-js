@@ -140,7 +140,7 @@ function renderBasisSelect(container, basisFiles, active, onChange, opts = {}) {
 	if (!options.length) return null;
 	const label = document.createElement("label");
 	if (opts.labelClass) label.className = opts.labelClass;
-	label.appendChild(document.createTextNode("Basis:"));
+	label.appendChild(document.createTextNode("Marks:"));
 	const select = document.createElement("select");
 	select.id = "basis-select";
 	if (opts.selectClass) select.className = opts.selectClass;
@@ -547,6 +547,27 @@ function previewBaseTarget(html) {
 		return s.replace(/(<html\b[^>]*>)/i, "$1" + tag);
 	return tag + s;
 }
+
+function findInstructionsFile(files) {
+	let nested = null;
+	for (const [key, f] of files) {
+		if (/^instructions\.html?$/i.test(key)) return f;
+		if (!nested && /\/instructions\.html?$/i.test(key)) nested = f;
+	}
+	return nested;
+}
+
+function instructionsDoc(html, base) {
+	const baseTag = base ? `<base href="${base}">` : "";
+	return (
+		`<!DOCTYPE html><html><head><meta charset="utf-8">${baseTag}` +
+		"<style>body{margin:14px 18px;font-family:sans-serif;font-size:14px;" +
+		`line-height:1.6;color:${THEME.textStrong};background:#eef8ef}` +
+		"img{max-width:100%;height:auto}</style>" +
+		`</head><body>${html}</body></html>`
+	);
+}
+
 function navigateToDifferentiator(args = {}, focus = false) {
 	openInNewTab(buildToolUrl("differentiator.html", args), focus);
 }
@@ -920,20 +941,35 @@ function parseFollowLabel(label) {
 	return { kind: "normal", token: label };
 }
 
-function makeDraggable(handle, target) {
+function makeDraggable(handle, target, { keepVisible = 0, onMove: moved } = {}) {
 	handle.addEventListener("mousedown", (e) => {
 		if (e.button !== 0) return;
 		if (e.target.closest && e.target.closest("button, input, select, a"))
 			return;
 		e.preventDefault();
-		const startX = e.clientX;
-		const startY = e.clientY;
-		const origLeft = parseInt(target.style.left) || 0;
-		const origTop = parseInt(target.style.top) || 0;
+		const rect = target.getBoundingClientRect();
+		Object.assign(target.style, {
+			left: `${rect.left}px`,
+			top: `${rect.top}px`,
+			right: "auto",
+			transform: "none",
+		});
+		const dx = e.clientX - rect.left;
+		const dy = e.clientY - rect.top;
 		document.body.classList.add("is-dragging-overlay");
 		const onMove = (me) => {
-			target.style.left = `${origLeft + me.clientX - startX}px`;
-			target.style.top = `${origTop + me.clientY - startY}px`;
+			let left = me.clientX - dx;
+			let top = me.clientY - dy;
+			if (keepVisible) {
+				left = Math.min(Math.max(left, 0), window.innerWidth - keepVisible);
+				top = Math.min(
+					Math.max(top, 0),
+					window.innerHeight - handle.offsetHeight,
+				);
+			}
+			target.style.left = `${left}px`;
+			target.style.top = `${top}px`;
+			if (moved) moved(left, top);
 		};
 		const onUp = () => {
 			document.removeEventListener("mousemove", onMove);
@@ -943,6 +979,81 @@ function makeDraggable(handle, target) {
 		document.addEventListener("mousemove", onMove);
 		document.addEventListener("mouseup", onUp);
 	});
+}
+
+function _makeFloatWin({
+	id,
+	className,
+	onClose,
+	parent = document.body,
+	drag,
+}) {
+	const win = document.createElement("div");
+	win.className = className;
+	if (id) win.id = id;
+
+	const header = document.createElement("div");
+	header.className = "float-win-header";
+	const dragHint = document.createElement("span");
+	dragHint.className = "float-win-drag";
+	dragHint.textContent = "⠿";
+	header.appendChild(dragHint);
+	const titleEl = document.createElement("span");
+	titleEl.className = "float-win-title";
+	header.appendChild(titleEl);
+	const closeBtn = document.createElement("button");
+	closeBtn.className = "float-win-close";
+	closeBtn.textContent = "×";
+	if (onClose) closeBtn.addEventListener("click", onClose);
+	header.appendChild(closeBtn);
+
+	const body = document.createElement("div");
+	body.className = "float-win-body";
+
+	win.appendChild(header);
+	win.appendChild(body);
+	parent.appendChild(win);
+
+	makeDraggable(header, win, drag);
+
+	return { win, header, titleEl, body };
+}
+
+async function fetchDiffMarks(fileMap, studentDir, mode) {
+	const fname = DIFF_MARKS_FILES[mode];
+	if (!fname) return null;
+	const entry = fileMap.get(studentDir + fname);
+	const studentBase = _studentDirBaseUrl(fileMap, studentDir);
+	let text = null;
+	if (entry) {
+		try {
+			text = await readFileText(entry);
+		} catch {}
+	} else if (studentBase) {
+		try {
+			const r = await fetch(studentBase + fname);
+			if (r.ok) text = await r.text();
+		} catch {}
+	}
+	if (text == null) return null;
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
+}
+
+async function hasDiffMarks(fileMap, studentDir, mode) {
+	const fname = DIFF_MARKS_FILES[mode];
+	if (!fname) return false;
+	if (fileMap.has(studentDir + fname)) return true;
+	const studentBase = _studentDirBaseUrl(fileMap, studentDir);
+	if (!studentBase) return false;
+	try {
+		return (await fetch(studentBase + fname, { method: "HEAD" })).ok;
+	} catch {
+		return false;
+	}
 }
 
 async function buildDiffPayloadData(fileMap, studentDir) {
@@ -967,28 +1078,7 @@ async function buildDiffPayloadData(fileMap, studentDir) {
 	for (const [, f] of studentEntries)
 		studentFiles[f.name] = await readFileText(f);
 
-	const studentBase = _studentDirBaseUrl(fileMap, studentDir);
-	const fetchMark = async (mode) => {
-		const fname = DIFF_MARKS_FILES[mode];
-		const entry = fileMap.get(studentDir + fname);
-		let text = null;
-		if (entry) {
-			try {
-				text = await readFileText(entry);
-			} catch {}
-		} else if (studentBase) {
-			try {
-				const r = await fetch(studentBase + fname);
-				if (r.ok) text = await r.text();
-			} catch {}
-		}
-		if (text == null) return null;
-		try {
-			return JSON.parse(text);
-		} catch {
-			return null;
-		}
-	};
+	const fetchMark = (mode) => fetchDiffMarks(fileMap, studentDir, mode);
 
 	const priorityModes = DIFF_MARKS_PRIORITY.filter(
 		(m) => m in DIFF_MARKS_FILES,

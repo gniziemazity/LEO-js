@@ -614,26 +614,8 @@
 				min-height: 0;
 				overflow: hidden;
 			}
-			#panes-divider {
-				flex: 0 0 4px;
-				background: var(--clr-border);
-				cursor: row-resize;
-				user-select: none;
-				touch-action: none;
-				transition: background var(--t-hover);
-			}
-			#panes-divider:hover {
-				background: var(--clr-accent);
-			}
-			.sp-head {
-				display: flex;
-				align-items: center;
-				gap: 6px;
+			#asgn-pane .sp-head {
 				flex-wrap: wrap;
-				padding: 4px 6px;
-				background: var(--clr-surface);
-				border-bottom: 1px solid var(--clr-border);
-				flex-shrink: 0;
 			}
 			#asgn-timeline {
 				margin-left: auto;
@@ -641,29 +623,8 @@
 			body.paper-mode #toolbar {
 				display: none;
 			}
-			.sp-label {
-				font-size: 11px;
-				font-weight: bold;
-				color: var(--clr-text);
-				white-space: nowrap;
-				overflow: hidden;
-				text-overflow: ellipsis;
-				max-width: 40%;
-			}
 			#asgn-view-toggle {
 				margin-left: 12px;
-			}
-			.sp-collapse-btn {
-				border: none;
-				background: none;
-				color: var(--clr-muted);
-				cursor: pointer;
-				font-size: 12px;
-				line-height: 1;
-				padding: 0 2px;
-			}
-			.sp-collapse-btn:hover {
-				color: var(--clr-accent);
 			}
 			.sp-diff-btn {
 				padding: 2px 8px;
@@ -676,32 +637,6 @@
 			}
 			.sp-diff-btn:hover {
 				background: var(--clr-row-hover);
-			}
-			.sp-body {
-				flex: 1 1 0;
-				min-height: 0;
-				position: relative;
-				display: flex;
-			}
-			.sp-body > pre.sp-editor {
-				flex: 1 1 0;
-				margin: 0;
-				overflow: auto;
-				background: var(--clr-bg);
-				color: var(--clr-text);
-				font-family: var(--font-mono);
-				font-size: 12px;
-				line-height: 1.5;
-				padding: 6px 8px;
-				white-space: pre-wrap;
-				word-break: break-all;
-				min-height: 0;
-			}
-			.sp-body > iframe.sp-preview {
-				flex: 1 1 0;
-				border: 0;
-				background: var(--clr-bg);
-				min-height: 0;
 			}
 			.sp-body[data-view="code"] > iframe.sp-preview {
 				display: none;
@@ -744,19 +679,8 @@
 				min-width: 0;
 				min-height: 0;
 			}
-			#asgn-pane .sp-head {
-				background: var(--clr-pos);
-			}
-			#asgn-pane .sp-label {
-				color: var(--clr-white);
-				max-width: none;
-			}
-			#asgn-pane .sp-collapse-btn {
-				color: var(--clr-white);
-			}
 			#asgn-body,
-			#asgn-body > pre.sp-editor,
-			#asgn-body > iframe.sp-preview {
+			#asgn-body > pre.sp-editor {
 				background: var(--clr-tip-bg-green);
 			}
 			#side-col.asgn-collapsed #asgn-pane {
@@ -782,9 +706,6 @@
 				flex: 1 1 0 !important;
 			}
 			body.paper-mode #assignment-divider {
-				display: none;
-			}
-			body.paper-mode #asgn-view-toggle {
 				display: none;
 			}
 			#assignment-toggle {
@@ -917,12 +838,11 @@
 				<div id="assignment-divider" hidden></div>
 				<div id="side-col" hidden>
 					<div id="asgn-pane">
-						<div class="sp-head">
+						<div class="pane-title sp-head" title="Collapse assignment">
 							<button
-								class="sp-collapse-btn"
+								class="pane-collapse"
 								id="asgn-collapse"
 								type="button"
-								title="Collapse assignment"
 							>
 								▾
 							</button>
@@ -979,7 +899,7 @@
 							</button>
 						</div>
 						<div class="sp-body" id="asgn-body" data-view="preview">
-							<pre class="sp-editor" id="asgn-editor"></pre>
+							<pre class="sp-editor fv-editor" id="asgn-editor"></pre>
 							<iframe
 								class="sp-preview"
 								id="asgn-preview"
@@ -988,7 +908,11 @@
 							></iframe>
 						</div>
 					</div>
-					<div id="panes-divider" title="Drag to resize"></div>
+					<div
+						id="panes-divider"
+						class="drag-divider axis-y"
+						title="Drag to resize"
+					></div>
 					<div id="student-pane">
 						<div class="sp-body" id="student-body">
 							<iframe
@@ -1024,6 +948,7 @@
 		<script src="shared/http-data-source.js"></script>
 		<script src="shared/grades-data-source.js"></script>
 		<script src="shared/drag-divider.js"></script>
+		<script src="shared/collapse.js"></script>
 		<script src="languages/profiles.js"></script>
 		<script src="shared/simulator-highlight.js"></script>
 		<script src="shared/file-viewer.js"></script>

@@ -184,38 +184,6 @@ function _fmtCtxToken(t) {
 	return escHtml(t);
 }
 
-function _makeFloatWin({ id, className, onClose }) {
-	const win = document.createElement("div");
-	win.className = className;
-	if (id) win.id = id;
-
-	const header = document.createElement("div");
-	header.className = "float-win-header";
-	const dragHint = document.createElement("span");
-	dragHint.className = "float-win-drag";
-	dragHint.textContent = "⠿";
-	header.appendChild(dragHint);
-	const titleEl = document.createElement("span");
-	titleEl.className = "float-win-title";
-	header.appendChild(titleEl);
-	const closeBtn = document.createElement("button");
-	closeBtn.className = "float-win-close";
-	closeBtn.textContent = "×";
-	if (onClose) closeBtn.addEventListener("click", onClose);
-	header.appendChild(closeBtn);
-
-	const body = document.createElement("div");
-	body.className = "float-win-body";
-
-	win.appendChild(header);
-	win.appendChild(body);
-	document.body.appendChild(win);
-
-	makeDraggable(header, win);
-
-	return { win, header, titleEl, body };
-}
-
 let _leoTip = null;
 let _leoTipBody = null;
 let _leoTipTitle = null;

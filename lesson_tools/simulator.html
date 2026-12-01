@@ -14,6 +14,11 @@
 			}
 
 			#vis-root {
+				--sim-note-bg: #fff9c4;
+				--sim-question-bg: #facaca;
+				--sim-goto-bg: #424242;
+				--sim-goto-fg: #3498db;
+				--sim-image-bg: #bbdefb;
 				display: flex;
 				height: 100vh;
 				width: 100%;
@@ -24,28 +29,6 @@
 				flex-direction: column;
 				flex: 1 1 0;
 				min-width: 0;
-			}
-
-			#vis-divider,
-			#vis-dev-divider {
-				flex: 0 0 4px;
-				background: var(--clr-border);
-				user-select: none;
-				touch-action: none;
-				transition: background var(--t-hover);
-			}
-
-			#vis-divider {
-				cursor: col-resize;
-			}
-
-			#vis-dev-divider {
-				cursor: row-resize;
-			}
-
-			#vis-divider:hover,
-			#vis-dev-divider:hover {
-				background: var(--clr-accent);
 			}
 
 			#vis-right {
@@ -61,6 +44,34 @@
 				flex-direction: column;
 				flex: 1 1 0;
 				min-height: 0;
+			}
+
+			#vis-objectives {
+				flex: 1 1 0;
+				min-height: 0;
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+			}
+
+			#vis-objectives[hidden],
+			#vis-right:not(.has-objectives) #vis-objectives-divider,
+			#vis-right.objectives-collapsed #vis-objectives-divider,
+			#vis-right.objectives-collapsed .sp-body {
+				display: none;
+			}
+
+			#vis-right.objectives-collapsed #vis-objectives {
+				flex: 0 0 auto;
+			}
+
+			#vis-right.has-objectives #vis-right-main {
+				flex: 0 0 70%;
+			}
+
+			#vis-right:not(.has-objectives) #vis-right-main,
+			#vis-right.objectives-collapsed #vis-right-main {
+				flex: 1 1 0 !important;
 			}
 
 			#vis-toolbar {
@@ -79,18 +90,9 @@
 
 			#btn-play {
 				background: var(--clr-green);
+				min-width: 36px;
+				font-size: 13px;
 			}
-			#btn-toggle-log,
-			#btn-toggle-devtools {
-				background: var(--clr-muted);
-				padding: 4px 8px;
-				transition: background var(--t-hover);
-			}
-			#btn-toggle-log:hover,
-			#btn-toggle-devtools:hover {
-				background: var(--clr-label);
-			}
-
 			#vis-toolbar label {
 				font-size: 11px;
 				color: var(--clr-muted);
@@ -125,6 +127,12 @@
 				position: relative;
 				z-index: 2;
 			}
+			#vis-seekbar.divergence-on #vis-seekfill {
+				box-sizing: border-box;
+				background: transparent;
+				border-right: 2px solid var(--clr-accent);
+				opacity: 1;
+			}
 			.seek-skip {
 				position: absolute;
 				top: 0;
@@ -151,18 +159,108 @@
 				position: relative;
 			}
 
-			pre#vis-editor {
-				flex: 1 1 0;
+			#vis-note-banner {
+				--note-play-w: 42px;
+				--note-play-h: 28px;
+				position: relative;
+				flex: 0 0 auto;
+				min-height: calc(var(--note-play-h) + 21px);
+				max-height: 40%;
 				overflow: auto;
-				background: var(--clr-bg);
+				display: flex;
+				align-items: center;
+				padding: 10px calc(28px + var(--note-play-w)) 10px 14px;
+				background: var(--sim-note-bg);
 				color: var(--clr-text);
-				font-family: var(--font-mono);
-				font-size: 12px;
-				line-height: 1.5;
-				padding: 6px 8px;
+				border-top: 1px solid var(--clr-border);
+				font-size: 13px;
+				line-height: 1.45;
 				white-space: pre-wrap;
-				word-break: break-all;
-				min-height: 0;
+			}
+
+			#vis-note-banner[data-kind="question"] {
+				background: var(--sim-question-bg);
+			}
+
+			#vis-note-banner[data-kind="go-to"] {
+				background: var(--sim-goto-bg);
+				color: var(--sim-goto-fg);
+			}
+
+			#vis-note-banner[data-kind="go-to"] .vis-note-text {
+				align-self: stretch;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				margin: -10px calc(-28px - var(--note-play-w)) -10px 0;
+			}
+
+			.vis-note-why {
+				flex: 1 1 auto;
+				align-self: stretch;
+				display: flex;
+				align-items: center;
+				padding: 0 calc(28px + var(--note-play-w)) 0 10px;
+				background: var(--sim-note-bg);
+				color: var(--clr-text);
+			}
+
+			.vis-note-answer {
+				margin-top: 6px;
+				font-weight: bold;
+			}
+
+			#vis-note-banner[data-kind="image"],
+			#vis-note-banner[data-kind="web"] {
+				background: var(--sim-image-bg);
+			}
+
+			#vis-note-banner[hidden] {
+				display: none;
+			}
+
+			.vis-note-text {
+				flex: 1 1 auto;
+				min-width: 0;
+			}
+
+			.vis-note-play {
+				position: absolute;
+				top: 50%;
+				right: 14px;
+				z-index: 1;
+				transform: translateY(-50%);
+				width: var(--note-play-w);
+				height: var(--note-play-h);
+				padding: 0;
+				text-align: center;
+				border: none;
+				border-radius: 4px;
+				background: var(--clr-green);
+				color: var(--clr-white);
+				font-size: 16px;
+				line-height: 1.2;
+				cursor: pointer;
+			}
+
+			#btn-play:not(:disabled):hover,
+			.vis-note-play:hover {
+				background: var(--clr-pos);
+			}
+
+			#btn-play.playing,
+			.vis-note-play.playing {
+				background: var(--clr-red);
+			}
+
+			#btn-play.playing:not(:disabled):hover,
+			.vis-note-play.playing:hover {
+				background: var(--clr-danger-darker);
+			}
+
+			pre#vis-editor.divergence-on,
+			pre#vis-editor.divergence-on span:not(.vis-cursor) {
+				color: var(--c-black, #000) !important;
 			}
 
 			#vis-event-log-wrap {
@@ -173,6 +271,31 @@
 				border-left: 1px solid var(--clr-border);
 				background: var(--clr-surface);
 				overflow: hidden;
+			}
+
+			#vis-main.log-collapsed #vis-event-log-wrap {
+				width: 22px;
+			}
+
+			#vis-main.log-collapsed #vis-event-log {
+				display: none;
+			}
+
+			#vis-main.log-collapsed .vis-log-head {
+				flex: 1 1 auto;
+				writing-mode: vertical-rl;
+				padding: 8px 0;
+				border-bottom: none;
+			}
+
+			#vis-right-main.dev-collapsed #vis-dev-outer {
+				flex: 0 0 auto !important;
+			}
+
+			#vis-right-main.dev-collapsed #vis-dev-divider,
+			#vis-right-main.dev-collapsed #vis-dev-console,
+			#vis-right-main.dev-collapsed #vis-dev-editor {
+				display: none;
 			}
 
 			#vis-event-log {
@@ -193,12 +316,100 @@
 				background: var(--clr-bg);
 			}
 
+			.vis-media-win {
+				z-index: var(--z-float);
+			}
+
+			.vis-media-win .float-win-header {
+				background: var(--sim-image-bg);
+			}
+
+			.vis-media-img {
+				display: block;
+				background: var(--clr-bg);
+			}
+
+			.vis-note-link {
+				color: var(--clr-accent);
+				overflow-wrap: anywhere;
+			}
+
+			.vis-note-open {
+				margin-left: 12px;
+				white-space: nowrap;
+				cursor: pointer;
+			}
+
+			#divergence-peek {
+				width: min(560px, 45vw);
+				max-width: none;
+				padding: 6px 0 0;
+			}
+
+			#divergence-peek .peek-head {
+				padding: 0 10px 4px;
+				color: var(--clr-muted);
+			}
+
+			#divergence-peek pre {
+				position: relative;
+				margin: 0;
+				height: calc(9 * 1.5em + 8px);
+				overflow: hidden;
+				white-space: pre;
+				font-family: var(--font-mono);
+				font-size: 12px;
+				line-height: 1.5;
+				padding: 4px 10px;
+				border-top: 1px solid var(--clr-border);
+			}
+
 			#vis-dev-outer {
 				flex: 1 1 50px;
 				min-height: 0;
 				display: flex;
 				flex-direction: column;
 				background: var(--clr-surface);
+			}
+
+			#vis-dev-console {
+				flex: 0 1 auto;
+				min-height: 0;
+				overflow-y: auto;
+				font-family: var(--font-mono);
+				font-size: 11px;
+				line-height: 1.5;
+				color: var(--clr-text);
+			}
+
+			.vis-console-line {
+				padding: 1px 6px;
+				border-bottom: 1px solid
+					color-mix(in srgb, var(--clr-border) 35%, transparent);
+				white-space: pre-wrap;
+				overflow-wrap: anywhere;
+			}
+
+			.vis-console-warn {
+				color: var(--clr-text);
+				background: color-mix(in srgb, var(--clr-yellow) 22%, transparent);
+			}
+
+			.vis-console-error {
+				color: var(--clr-red);
+				background: color-mix(in srgb, var(--clr-red) 10%, transparent);
+			}
+
+			.vis-console-count {
+				display: inline-block;
+				min-width: 14px;
+				margin-right: 6px;
+				padding: 0 4px;
+				border-radius: 7px;
+				background: var(--clr-muted);
+				color: var(--clr-surface);
+				font-size: 10px;
+				text-align: center;
 			}
 
 			pre#vis-dev-editor {
@@ -212,41 +423,7 @@
 				padding: 4px 6px;
 				white-space: pre-wrap;
 				word-break: break-all;
-				min-height: 0;
-			}
-
-			pre#vis-dev-editor.vis-int-mode {
-				color: var(--clr-text);
-				font-family: inherit;
-				font-size: 13px;
-				line-height: 1.45;
-				padding: 12px 14px;
-				white-space: normal;
-				word-break: normal;
-			}
-
-			.vis-int-title {
-				font-weight: 700;
-				font-size: 14px;
-				margin-bottom: 8px;
-				color: var(--clr-accent);
-			}
-
-			.vis-int-info {
-				margin-bottom: 10px;
-				white-space: pre-wrap;
-				color: var(--clr-text);
-			}
-
-			.vis-int-line {
-				font-size: 12px;
-				color: var(--clr-text);
-				margin-bottom: 3px;
-			}
-
-			.vis-int-key {
-				color: var(--clr-label);
-				font-weight: 600;
+				min-height: 2em;
 			}
 
 			#vis-file-tabs {
@@ -285,6 +462,17 @@
 				vertical-align: text-bottom;
 				height: 1.2em;
 				animation: blink 1s step-end infinite;
+			}
+			.vis-anchor::before {
+				content: "⚓";
+				outline: 2px solid var(--clr-accent);
+				border-radius: 3px;
+				animation: anchor-blink 1s step-end infinite;
+			}
+			@keyframes anchor-blink {
+				50% {
+					opacity: 0.15;
+				}
 			}
 			.vis-no-blink .vis-cursor {
 				animation: none;
@@ -367,7 +555,12 @@
 		<script src="shared/simulator-highlight.js"></script>
 		<script src="shared/drag-divider.js"></script>
 		<script src="shared/file-viewer.js"></script>
+		<script src="shared/simulator-replay.js"></script>
+		<script src="shared/divergence-data.js"></script>
 		<script src="simulator/seekbar.js"></script>
+		<script src="simulator/divergence.js"></script>
+		<script src="shared/collapse.js"></script>
+		<script src="simulator/objectives.js"></script>
 		<script src="simulator/simulator.js"></script>
 		<script src="simulator/index.js"></script>
 	</body>

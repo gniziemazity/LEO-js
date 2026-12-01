@@ -201,8 +201,12 @@ function lessonToolsWithFakeWindows() {
 	class FakeWindow {
 		constructor(opts) {
 			this.opts = opts;
+			this.loaded = [];
+			this.focused = 0;
 			this.webContents = {
-				setWindowOpenHandler() {},
+				setWindowOpenHandler: (fn) => {
+					this.openHandler = fn;
+				},
 				on() {},
 				navigationHistory: {},
 			};
@@ -210,9 +214,18 @@ function lessonToolsWithFakeWindows() {
 		}
 		setMenu() {}
 		on() {}
-		loadURL() {}
+		loadURL(url) {
+			this.loaded.push(url);
+		}
 		isDestroyed() {
 			return false;
+		}
+		isMinimized() {
+			return false;
+		}
+		show() {}
+		focus() {
+			this.focused++;
 		}
 	}
 	const mod = loadModule("src/main/lesson-tools.js", {
@@ -269,5 +282,55 @@ test("lesson tool windows load the export bridge, and only they may use it", () 
 		}),
 		false,
 		"a page that navigated away from the lesson tools server",
+	);
+});
+
+test("a named window.open from a tool opens that page in its own reused window; a plain one navigates in place", async () => {
+	const { mod, windows } = lessonToolsWithFakeWindows();
+	mod.openLessonTool({
+		label: "Simulator",
+		file: "simulator.html",
+		perLesson: true,
+	});
+	const [sim] = windows;
+	const tick = () => new Promise((r) => setImmediate(r));
+	const diff = (id) =>
+		`http://127.0.0.1:7891/differentiator.html?lesson=wall&id=${id}`;
+
+	assert.deepEqual(
+		sim.openHandler({ url: diff(3), frameName: "leo-differentiator" }),
+		{ action: "deny" },
+	);
+	await tick();
+	assert.equal(
+		windows.length,
+		2,
+		"a second window, not the simulator navigating away",
+	);
+	const [, other] = windows;
+	assert.equal(other.opts.title, "Differentiator");
+	assert.deepEqual(other.loaded, [diff(3)]);
+	assert.equal(
+		mod.isLessonToolSender({
+			sender: other.webContents,
+			senderFrame: { parent: null, url: diff(3) },
+		}),
+		true,
+		"the new window is a lesson tool window, bridge included",
+	);
+
+	sim.openHandler({ url: diff(7), frameName: "leo-differentiator" });
+	await tick();
+	assert.equal(windows.length, 2, "the next student reuses it");
+	assert.deepEqual(other.loaded, [diff(3), diff(7)]);
+	assert.equal(other.focused, 1);
+
+	sim.openHandler({ url: diff(9), frameName: "" });
+	await tick();
+	assert.equal(windows.length, 2);
+	assert.equal(
+		sim.loaded.at(-1),
+		diff(9),
+		"an unnamed open still navigates the tool's own window",
 	);
 });

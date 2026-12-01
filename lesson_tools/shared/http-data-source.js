@@ -10,6 +10,7 @@ class HttpDataSource extends DataSource {
 	async open() {
 		const abs = new URL(this._manifestUrl, location.href);
 		this._manifestAbs = abs;
+		this.rootUrl = new URL(".", abs).href;
 		const r = await fetch(abs.href);
 		if (!r.ok) throw new Error(`Manifest fetch failed: ${r.status}`);
 		const manifest = await r.json();
@@ -61,6 +62,7 @@ class HttpDataSource extends DataSource {
 				files: fileMap,
 				name: actualKey,
 				isReadOnly: true,
+				rootUrl: this.rootUrl,
 			});
 		}
 		return null;

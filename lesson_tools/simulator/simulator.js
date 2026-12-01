@@ -60,6 +60,283 @@ function computeSkipRegions(cumDelay, cap) {
 	return regions;
 }
 
+function previewFileKey(files) {
+	const has = (k) => !!(files[k] && files[k].text);
+	if (has("MAIN")) return "MAIN";
+	const html = Object.keys(files).filter((k) => /\.html?$/i.test(k) && has(k));
+	return html.find((k) => /(^|\/)index\.html?$/i.test(k)) || html[0] || "MAIN";
+}
+
+function pauseStepIn(micro, from, to) {
+	for (let i = from; i < to; i++) {
+		if (micro[i] && micro[i][0] === "note") return i;
+	}
+	return -1;
+}
+
+const GO_TO_NAMES = { MAIN: "Main Editor", DEV: "Dev Tools" };
+
+function withLogNotes(events) {
+	if (events.some((e) => e && e.note != null)) return events;
+	const firstChar = events.findIndex((e) => e && e.char != null);
+	const out = [];
+	events.forEach((e, i) => {
+		if (e.interaction === "teacher-question" && e.info)
+			out.push({
+				timestamp: e.timestamp,
+				note: String(e.info),
+				note_kind: "question",
+			});
+		if (
+			e.move_to != null &&
+			i > firstChar &&
+			events[i - 1]?.move_to == null
+		) {
+			const targets = [];
+			for (let j = i; events[j]?.move_to != null; j++)
+				targets.push(
+					GO_TO_NAMES[events[j].move_to] || String(events[j].move_to),
+				);
+			out.push({
+				timestamp: e.timestamp,
+				note: `Go to ${targets.join(" → ")}`,
+				note_kind: "go-to",
+			});
+		}
+		out.push(e);
+	});
+	return out;
+}
+
+const QUESTION_MATCH_MS = 2000;
+
+const SIM_LOG_URL_PREFIXES = [
+	"https://raw.githubusercontent.com/gniziemazity/LEO-js/main/",
+];
+
+function simLogUrlAllowed(url, origin) {
+	if (url.origin === origin) return true;
+	return SIM_LOG_URL_PREFIXES.some((p) => url.href.startsWith(p));
+}
+
+function mediaSrc(kind, name, imageUris, imagesBase) {
+	if (kind === "web") return /^https?:\/\//i.test(name) ? name : "";
+	if (imageUris[name]) return imageUris[name];
+	return imagesBase ? imagesBase + encodeURIComponent(name) : "";
+}
+
+function noteSteps(micro) {
+	const out = [];
+	for (let i = 0; i < micro.length; i++)
+		if (micro[i] && micro[i][0] === "note") out.push(i);
+	return out;
+}
+
+function noteAt(micro, notes, idx, ends = null) {
+	let lo = 0;
+	let hi = notes.length;
+	while (lo < hi) {
+		const mid = (lo + hi) >> 1;
+		if (notes[mid] < idx) lo = mid + 1;
+		else hi = mid;
+	}
+	if (!lo) return -1;
+	const i = notes[lo - 1];
+	if (i === idx - 1) return i;
+	const kind = micro[i][4];
+	if (kind === "go-to") return -1;
+	if (kind === "question") {
+		const end = ends ? ends.get(i) : undefined;
+		if (end == null || (micro[idx - 1][2] || 0) > end) return -1;
+	}
+	return i;
+}
+
+function questionInteractions(micro, notes, interactions, want = () => true) {
+	const asked = (interactions || []).filter(
+		(it) => it.interaction === "teacher-question" && want(it),
+	);
+	const found = new Map();
+	for (const i of notes) {
+		if (micro[i][4] !== "question") continue;
+		let best = null;
+		for (const it of asked) {
+			const d = Math.abs(it.timestamp - micro[i][2]);
+			if (d <= QUESTION_MATCH_MS && (!best || d < best.d)) best = { d, it };
+		}
+		if (best) found.set(i, best.it);
+	}
+	return found;
+}
+
+function questionEnds(micro, notes, interactions) {
+	const ends = new Map();
+	for (const [i, it] of questionInteractions(
+		micro,
+		notes,
+		interactions,
+		(it) => it.closed_at != null,
+	))
+		ends.set(i, it.closed_at);
+	return ends;
+}
+
+function answeredByText(answeredBy, lookup) {
+	let ids;
+	if (Array.isArray(answeredBy)) ids = answeredBy;
+	else if (answeredBy == null || answeredBy === "") ids = [];
+	else ids = String(answeredBy).split(",");
+	return ids
+		.map((id) => (String(id).trim() === "0" ? "Teacher" : lookup(id)))
+		.filter(Boolean)
+		.join(", ");
+}
+
+function noteDisplayText(text) {
+	return String(text).replace(/⚓[^⚓\s]+⚓/g, "⚓");
+}
+
+function goToNoteParts(text) {
+	const s = String(text);
+	const at = s.indexOf(": ");
+	if (at < 0) return { where: s, why: "" };
+	return { where: s.slice(0, at), why: s.slice(at + 2) };
+}
+
+function tsDayTitle(ts) {
+	const d = new Date(ts);
+	const day = d.toLocaleDateString("en-GB", {
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+		year: "numeric",
+	});
+	return `${day}, ${d.toLocaleTimeString("en-GB")}`;
+}
+
+function goToDestination(micro, i) {
+	let file = null;
+	let anchor = null;
+	for (let j = i + 1; j < micro.length; j++) {
+		const [kind, target] = micro[j];
+		if (kind === "switch_file") file = target;
+		else if (kind === "switch_editor") {
+			if (target === "main") file = "MAIN";
+		} else if (kind === "move_anchor") anchor = target;
+		else break;
+	}
+	return anchor == null ? null : { file, anchor };
+}
+
+function goToTargetsDev(micro, i) {
+	for (let j = i + 1; j < micro.length; j++) {
+		const [kind, target] = micro[j];
+		if (kind === "switch_editor") return target === "dev";
+		if (kind !== "switch_file" && kind !== "move_anchor") break;
+	}
+	return false;
+}
+
+const CONSOLE_MAX_LINES = 500;
+
+function leoConsoleHook(win, gen) {
+	const post = (level, text) => {
+		try {
+			win.parent.postMessage({ leoConsole: gen, level, text }, "*");
+		} catch (_) {}
+	};
+	const fmt = (v, depth, top) => {
+		if (typeof v === "string") return top ? v : `'${v}'`;
+		if (typeof v === "function") return `ƒ ${v.name || ""}()`;
+		if (typeof v !== "object" || v === null) return String(v);
+		const tag = Object.prototype.toString.call(v).slice(8, -1);
+		if (tag === "Error") return `${v.name}: ${v.message}`;
+		if (typeof v.nodeType === "number" && typeof v.nodeName === "string") {
+			if (v.nodeType !== 1) return v.nodeName;
+			return `<${v.nodeName.toLowerCase()}${v.id ? ` id="${v.id}"` : ""}>`;
+		}
+		if (Array.isArray(v)) {
+			if (depth > 2) return `Array(${v.length})`;
+			const items = v.slice(0, 100).map((x) => fmt(x, depth + 1, false));
+			if (v.length > 100) items.push("…");
+			return `${top ? `(${v.length}) ` : ""}[${items.join(", ")}]`;
+		}
+		if (depth > 2) return "{…}";
+		const keys = Object.keys(v);
+		const items = keys
+			.slice(0, 50)
+			.map((k) => `${k}: ${fmt(v[k], depth + 1, false)}`);
+		if (keys.length > 50) items.push("…");
+		return `${tag === "Object" ? "" : `${tag} `}{${items.join(", ")}}`;
+	};
+	const show = (v) => {
+		try {
+			return fmt(v, 0, true);
+		} catch (_) {
+			return "[object]";
+		}
+	};
+	const c = win.console;
+	const levels = {
+		log: "log",
+		info: "log",
+		debug: "log",
+		dir: "log",
+		table: "log",
+		warn: "warn",
+		error: "error",
+	};
+	for (const [name, level] of Object.entries(levels)) {
+		const orig = c[name];
+		c[name] = function (...args) {
+			post(level, args.map(show).join(" "));
+			if (typeof orig === "function") return orig.apply(c, args);
+		};
+	}
+	const origClear = c.clear;
+	c.clear = function () {
+		post("clear", "");
+		if (typeof origClear === "function") return origClear.apply(c);
+	};
+	win.addEventListener("error", (e) => {
+		const m = e && e.message ? String(e.message) : "Error";
+		post("error", /^Uncaught\b/.test(m) ? m : `Uncaught ${m}`);
+	});
+	win.addEventListener("unhandledrejection", (e) => {
+		post("error", `Uncaught (in promise) ${show(e && e.reason)}`);
+	});
+}
+
+function withHeadScript(html, script) {
+	const s = String(html || "");
+	const tag = `<script>${script}</script>`;
+	const after = (re) => s.replace(re, (m) => m + tag);
+	if (/<head\b[^>]*>/i.test(s)) return after(/<head\b[^>]*>/i);
+	if (/<html\b[^>]*>/i.test(s)) return after(/<html\b[^>]*>/i);
+	if (/^\s*<!doctype\b[^>]*>/i.test(s)) return after(/^\s*<!doctype\b[^>]*>/i);
+	return tag + s;
+}
+
+function consolePreviewSrcdoc(html, gen) {
+	return withHeadScript(
+		html,
+		`(${leoConsoleHook.toString()})(window, ${gen});`,
+	);
+}
+
+function addConsoleLine(lines, level, text) {
+	if (level === "clear") return [];
+	const last = lines[lines.length - 1];
+	if (last && last.level === level && last.text === text) {
+		last.count++;
+		return lines;
+	}
+	lines.push({ level, text, count: 1 });
+	if (lines.length > CONSOLE_MAX_LINES)
+		lines.splice(0, lines.length - CONSOLE_MAX_LINES);
+	return lines;
+}
+
 class Simulator {
 	constructor() {
 		this.micro = [];
@@ -89,13 +366,15 @@ class Simulator {
 		this._playMs = 0;
 		this._lastWall = 0;
 		this._rafId = null;
-		this._currentInt = null;
 		this._nextIntIdx = 0;
 
 		this._selAnchorMain = null;
 
 		this._previewDirty = false;
 		this._previewRafId = null;
+		this._previewDoc = null;
+		this._consoleGen = 0;
+		this._consoleLines = [];
 
 		this._buildUI();
 	}
@@ -105,40 +384,50 @@ class Simulator {
 		root.innerHTML = `
         <div id="vis-left">
           <div id="vis-toolbar" class="app-toolbar">
-            <button id="btn-play" disabled>▶  Replay</button>
-            <div class="sep"></div>
-            <button id="btn-toggle-log" title="Toggle event log">📋</button>
-            <button id="btn-toggle-devtools" title="Toggle dev tools">🔧</button>
+            <button id="btn-play" disabled></button>
             <div class="sep"></div>
             <label>Speed: <input id="speed-slider" type="range" min="1" max="60" value="8" step="0.5"></label>
             <span id="speed-label">8×</span>
             <div class="sep"></div>
             <label><input id="chk-autoscroll" type="checkbox" checked> Auto-scroll</label>
             <label><input id="chk-skip-pauses" type="checkbox" checked> Skip pauses</label>
-            <span id="ts-label" style="margin-left:auto;color:${CLR.accent};font-family:var(--font-mono);font-size:11px;line-height:1"></span>
-            <button id="btn-copy-ts" title="Copy link to this moment" style="margin-left:6px" disabled>🔗</button>
+            <select id="sel-highlight" title="${DIVERGENCE_NO_DATA}"><option value="syntax">Syntax Highlight</option><option value="divergence" disabled>Student Divergence</option></select>
+            <span id="divergence-marks" hidden></span>
+            <button id="btn-copy-ts" title="Copy link to this moment" style="margin-left:auto" disabled>🔗</button>
+            <span id="ts-label" style="color:${CLR.accent};font-family:var(--font-mono);font-size:11px;line-height:1"></span>
             <button id="btn-export-code" title="Export the code as it stands at this moment" style="margin-left:6px" disabled>💾 Export code</button>
-            <span id="prog-label" style="margin-left:12px;color:${CLR.muted};font-family:var(--font-mono);font-size:11px;line-height:1">No file loaded</span>
           </div>
           <div id="vis-seekbar"><div id="vis-seekfill"></div></div>
           <div id="vis-main">
             <div id="vis-editor-wrap">
               <div id="vis-file-tabs"></div>
-              <pre id="vis-editor"></pre>
+              <pre id="vis-editor" class="fv-editor"></pre>
+              <div id="vis-note-banner" hidden><div class="vis-note-text"></div><button class="vis-note-play"></button></div>
             </div>
             <div id="vis-event-log-wrap">
-              <div class="pane-title">Event Log <button id="vis-download-log" title="Download keylog (.log)" style="margin-left:6px;cursor:pointer;border:none;background:transparent;font-size:12px;line-height:1;padding:0 4px">Download Log</button></div>
+              <button class="pane-title vis-log-head" type="button"><span class="pane-collapse"></span><span>Event Log</span></button>
               <div id="vis-event-log"></div>
             </div>
           </div>
         </div>
-        <div id="vis-divider" title="Drag to resize"></div>
+        <div id="vis-divider" class="drag-divider" title="Drag to resize"></div>
         <div id="vis-right">
+          <div id="vis-objectives" hidden>
+            <div class="pane-title sp-head">
+              <button class="pane-collapse" type="button"></button>
+              <span class="sp-label">Project Objectives</span>
+            </div>
+            <div class="sp-body">
+              <iframe class="sp-preview" title="Project objectives" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+            </div>
+          </div>
+          <div id="vis-objectives-divider" class="drag-divider axis-y" title="Drag to resize"></div>
           <div id="vis-right-main">
             <iframe id="vis-preview" sandbox="allow-scripts allow-same-origin"></iframe>
-            <div id="vis-dev-divider" title="Drag to resize"></div>
+            <div id="vis-dev-divider" class="drag-divider axis-y" title="Drag to resize"></div>
             <div id="vis-dev-outer">
-              <div class="pane-title">Dev Tools</div>
+              <div class="pane-title"><button class="pane-collapse" type="button"></button><span>Dev Tools</span></div>
+              <div id="vis-dev-console"></div>
               <pre id="vis-dev-editor"></pre>
             </div>
           </div>
@@ -156,19 +445,56 @@ class Simulator {
 		if (this.elSkipPauses)
 			this.elSkipPauses.checked =
 				localStorage.getItem("sim-skip-pauses") !== "off";
+		this.elNoteBanner = document.getElementById("vis-note-banner");
+		this.elNoteText = this.elNoteBanner.querySelector(".vis-note-text");
+		this.elNotePlay = this.elNoteBanner.querySelector(".vis-note-play");
+		this.elNotePlay.onclick = () => this.togglePlay();
+		this._syncPlayButtons();
+		this._notes = [];
+		this._noteShown = -1;
+		this.elRoot = root;
+		this.elEditorWrap = document.getElementById("vis-editor-wrap");
+		this._media = null;
+		this._mediaPos = null;
+		this.divergence = new DivergenceView(this);
+		this.objectives = new ObjectivesPanel();
 		this.elTsLbl = document.getElementById("ts-label");
+		this.elTsLbl.addEventListener("mouseenter", () => {
+			this.elTsLbl.title = this._hudTs ? tsDayTitle(this._hudTs) : "";
+		});
 		this.elCopyTs = document.getElementById("btn-copy-ts");
 		this.elExport = document.getElementById("btn-export-code");
-		this.elProgLbl = document.getElementById("prog-label");
+		if (!/\bElectron\//.test(navigator.userAgent)) this.elExport.remove();
 		this.elSeekbar = document.getElementById("vis-seekbar");
 		this.elSeekFill = document.getElementById("vis-seekfill");
 		this._seekbar = new Seekbar(this, this.elSeekbar, this.elSeekFill);
 		this.elDevEditor = document.getElementById("vis-dev-editor");
+		this.elDevConsole = document.getElementById("vis-dev-console");
 		this.elDevOuter = document.getElementById("vis-dev-outer");
 		this.elEventLog = document.getElementById("vis-event-log");
 		this.elEventLogWrap = document.getElementById("vis-event-log-wrap");
-		this.elBtnLog = document.getElementById("btn-toggle-log");
-		this.elBtnDev = document.getElementById("btn-toggle-devtools");
+		const logHead = this.elEventLogWrap.querySelector(".vis-log-head");
+		installCollapse({
+			host: document.getElementById("vis-main"),
+			className: "log-collapsed",
+			toggleEl: logHead,
+			glyphEl: logHead.querySelector(".pane-collapse"),
+			storageKey: "sim-event-log-collapsed",
+			legacyShownKey: "sim-event-log",
+			what: "the event log",
+			glyphs: ["▸", "◂"],
+			collapsedByDefault: true,
+		});
+		this._elRightMain = document.getElementById("vis-right-main");
+		this._setDevCollapsed = installCollapse({
+			host: this._elRightMain,
+			className: "dev-collapsed",
+			toggleEl: this.elDevOuter.querySelector(".pane-title"),
+			glyphEl: this.elDevOuter.querySelector(".pane-collapse"),
+			storageKey: "sim-devtools-collapsed",
+			legacyShownKey: "sim-devtools",
+			what: "the dev tools",
+		});
 
 		this.fileViewer = new FileViewer({
 			editorEl: document.getElementById("vis-editor"),
@@ -182,27 +508,11 @@ class Simulator {
 		this.elFileTabs = this.fileViewer._tabsEl;
 		this.elEditor = this.fileViewer.editorEl;
 		this.elPreview = this.fileViewer.previewEl;
-
-		const logOn = localStorage.getItem("sim-event-log") === "on";
-		const devOn = localStorage.getItem("sim-devtools") !== "off";
-		this._setEventLogVisible(logOn);
-		this._setDevPanelVisible(devOn);
+		window.addEventListener("message", (e) => this._onConsoleMessage(e));
 
 		this.elPlay.onclick = () => this.togglePlay();
 		this.elCopyTs.onclick = () => this._copyTimestampLink();
 		this.elExport.onclick = () => this._exportCode();
-		const _dlLog = document.getElementById("vis-download-log");
-		if (_dlLog) _dlLog.onclick = () => this._downloadLog();
-		this.elBtnLog.onclick = () => {
-			const next = this.elEventLogWrap.style.display === "none";
-			this._setEventLogVisible(next);
-			localStorage.setItem("sim-event-log", next ? "on" : "off");
-		};
-		this.elBtnDev.onclick = () => {
-			const next = !this._devExpanded;
-			this._setDevPanelVisible(next);
-			localStorage.setItem("sim-devtools", next ? "on" : "off");
-		};
 
 		this.elSpeed.addEventListener("input", () => {
 			this.speed = parseFloat(this.elSpeed.value);
@@ -243,41 +553,6 @@ class Simulator {
 		});
 	}
 
-	_setEventLogVisible(on) {
-		this.elEventLogWrap.style.display = on ? "" : "none";
-		if (this.elBtnLog) this.elBtnLog.classList.toggle("is-toggle-on", on);
-	}
-
-	_setDevPanelVisible(on) {
-		this._devExpanded = !!on;
-		this.elDevOuter.style.display = on ? "" : "none";
-		if (this.elBtnDev) this.elBtnDev.classList.toggle("is-toggle-on", on);
-	}
-
-	_prepareInteractions(rawInteractions) {
-		const sorted = [...rawInteractions]
-			.filter((it) => it && typeof it.timestamp === "number")
-			.sort((a, b) => a.timestamp - b.timestamp);
-		const typingTs = [];
-		for (const m of this.micro || []) {
-			if ((m[0] === "char" || m[0] === "code_insert_atomic") && m[2]) {
-				typingTs.push(m[2]);
-			}
-		}
-		const nextTypingAfter = (ts) => {
-			for (const t of typingTs) if (t > ts) return t;
-			return Infinity;
-		};
-		return sorted.map((it, i) => {
-			const naturalEnd =
-				it.closed_at != null
-					? it.closed_at
-					: (sorted[i + 1]?.timestamp ?? it.timestamp + 5000);
-			const typingEnd = nextTypingAfter(it.timestamp);
-			return { ...it, endTs: Math.min(naturalEnd, typingEnd) };
-		});
-	}
-
 	_lookupStudentName(field) {
 		if (field == null) return "";
 		const key = String(field).trim();
@@ -286,61 +561,7 @@ class Simulator {
 		return name || key;
 	}
 
-	_activeInteractionAt(ts) {
-		if (!ts || !this._interactions?.length) return null;
-		for (const it of this._interactions) {
-			if (it.timestamp <= ts && ts <= it.endTs) return it;
-		}
-		return null;
-	}
-
-	_renderInteractionHtml(it) {
-		const k = INTERACTION_KINDS[it.interaction] || {
-			icon: "💬",
-			label: it.interaction || "Interaction",
-		};
-		const fmtWho = (v) => {
-			let arr;
-			if (Array.isArray(v)) arr = v;
-			else if (typeof v === "string") arr = v.split(",");
-			else if (v != null) arr = [v];
-			else arr = [];
-			return arr
-				.map((x) => this._lookupStudentName(x))
-				.filter(Boolean)
-				.join(", ");
-		};
-		const parts = [
-			`<div class="vis-int-title">${k.icon} ${escHtml(k.label)}</div>`,
-		];
-		if (it.info) {
-			parts.push(
-				`<div class="vis-int-info">${escHtml(String(it.info))}</div>`,
-			);
-		}
-		const askedBy = fmtWho(it.asked_by);
-		if (askedBy) {
-			parts.push(
-				`<div class="vis-int-line"><span class="vis-int-key">Asked by:</span> ${escHtml(askedBy)}</div>`,
-			);
-		}
-		const answeredBy = fmtWho(it.answered_by);
-		if (answeredBy) {
-			parts.push(
-				`<div class="vis-int-line"><span class="vis-int-key">Answered by:</span> ${escHtml(answeredBy)}</div>`,
-			);
-		}
-		const student = fmtWho(it.student);
-		if (student) {
-			parts.push(
-				`<div class="vis-int-line"><span class="vis-int-key">Student:</span> ${escHtml(student)}</div>`,
-			);
-		}
-		return parts.join("");
-	}
-
 	loadFile({
-		filePath,
 		micro,
 		error,
 		imageUris,
@@ -352,20 +573,34 @@ class Simulator {
 		seekStep,
 		seekTs,
 		events,
+		fileMap,
+		basis,
+		imagesBase,
 	}) {
 		if (error) {
 			console.error("expand error:\n" + error);
 			return;
 		}
+		this._imagesBase = imagesBase || "";
+		this._notes = noteSteps(micro);
+		this._questionEnds = questionEnds(micro, this._notes, interactions);
+		this._questionAsked = questionInteractions(
+			micro,
+			this._notes,
+			interactions,
+		);
+		this._noteShown = -1;
+		this._closeMedia();
 
 		this._imageUris = imageUris || {};
 		this._resourcesBase = resourcesBase || "";
 		this._lessonFile = lessonFile || null;
-		this._logEvents = events || null;
-		this._filePath = filePath || null;
 		this._studentNameMap = studentNameMap || {};
 		this.micro = micro;
-		this._interactions = this._prepareInteractions(interactions || []);
+		this._interactions = (interactions || [])
+			.filter((it) => it && typeof it.timestamp === "number")
+			.sort((a, b) => a.timestamp - b.timestamp);
+		this._nextIntIdx = 0;
 		document.title = lessonName ? `Simulator: ${lessonName}` : "Simulator";
 
 		this._tsOrigin = 0;
@@ -413,6 +648,12 @@ class Simulator {
 					)
 				];
 		}
+		this.divergence
+			.load(fileMap, events, this._lessonFile, basis)
+			.catch((e) => console.warn("[Simulator] divergence data failed:", e));
+		this.objectives
+			.load(fileMap)
+			.catch((e) => console.warn("[Simulator] objectives failed:", e));
 		this._seekToMs(targetMs);
 		this.elPlay.disabled = false;
 		if (this.elCopyTs) this.elCopyTs.disabled = !this._tsOrigin;
@@ -548,28 +789,9 @@ class Simulator {
 		}
 	}
 
-	_downloadLog() {
-		const events = this._logEvents;
-		if (!events || !events.length) {
-			alert("No keylog loaded to download.");
-			return;
-		}
-		const data = {
-			lessonFile: this._lessonFile || null,
-			sessionStart: events[0]?.timestamp ?? Date.now(),
-			events,
-		};
-		const base = (this._filePath || "keylog").replace(/\.[^.]+$/, "");
-		downloadBlob(
-			JSON.stringify(data, null, 2),
-			base + ".log",
-			"application/json",
-		);
-	}
-
 	_copyTimestampLink() {
-		const tsStr = (this.elTsLbl.textContent || "").trim();
-		if (!tsStr) return;
+		if (!this._hudTs) return;
+		const tsStr = fmtTs(this._hudTs).slice(-12);
 		const { lesson, group } = parseToolParams();
 		const speed = this.speed !== 8 ? this.speed : null;
 		const text = lesson
@@ -608,8 +830,7 @@ class Simulator {
 
 	_play() {
 		this.playing = true;
-		this.elPlay.textContent = "Pause";
-		this.elPlay.style.background = CLR.red;
+		this._syncPlayButtons();
 		this._lastWall = performance.now();
 		this._rafId = requestAnimationFrame(() => this._raf());
 	}
@@ -625,8 +846,7 @@ class Simulator {
 			this._scrollRafId = null;
 		}
 		this._scrollTarget = null;
-		this.elPlay.textContent = "▶  Replay";
-		this.elPlay.style.background = "";
+		this._syncPlayButtons();
 	}
 
 	_raf() {
@@ -640,16 +860,23 @@ class Simulator {
 			this._playMs + dtSec * 1000 * Math.max(0.1, this.speed),
 		);
 		newPlayMs = this._snapPastSkips(newPlayMs);
+		let end = this.microIdx;
+		while (end < this.micro.length && this._microCumDelay[end] < newPlayMs) {
+			end++;
+		}
+		const stop = pauseStepIn(this.micro, this.microIdx, end);
+		if (stop >= 0) end = stop + 1;
 		let eventsFired = false;
-		while (
-			this.microIdx < this.micro.length &&
-			this._microCumDelay[this.microIdx] < newPlayMs
-		) {
+		while (this.microIdx < end) {
+			this._logInteractionsUpTo(
+				this._lessonTsAt(this._microCumDelay[this.microIdx]),
+			);
 			this._handle(this.micro[this.microIdx]);
 			this.microIdx++;
 			eventsFired = true;
 		}
-		this._playMs = newPlayMs;
+		if (eventsFired) this._syncNote();
+		this._playMs = stop >= 0 ? this._microCumDelay[stop] + 0.5 : newPlayMs;
 		this._paintHud();
 		if (eventsFired) {
 			this._renderEditors();
@@ -657,13 +884,17 @@ class Simulator {
 		} else if (this.elAutoScroll.checked) {
 			this._followCursor();
 		}
+		if (stop >= 0) {
+			this._pause();
+			this._updatePreview(true);
+			return;
+		}
 		if (
 			this.microIdx >= this.micro.length &&
 			this._playMs >= this._totalDelay
 		) {
 			this.playing = false;
-			this.elPlay.textContent = "▶  Replay";
-			this.elPlay.style.background = "";
+			this._syncPlayButtons();
 			this._renderEditors();
 			this._schedulePreview();
 			return;
@@ -676,32 +907,27 @@ class Simulator {
 			this._totalDelay ? this._playMs / this._totalDelay : 0,
 		);
 		if (this._tsOrigin) {
-			const ts = this._tsOrigin + (this._playMs - (this._tsOriginCum || 0));
-			this.elTsLbl.textContent = fmtTs(ts).slice(-12);
-			this._updateInteractionOverlay(ts);
+			const ts = this._lessonTsAt(this._playMs);
+			this._hudTs = ts;
+			this.elTsLbl.textContent = fmtTs(ts).slice(-12, -4);
+			this._logInteractionsUpTo(ts);
 		}
-		this.elProgLbl.textContent = `${this.microIdx} / ${this.micro.length}`;
 	}
 
-	_updateInteractionOverlay(ts) {
-		const activeInt = this._activeInteractionAt(ts);
-		if (activeInt === this._currentInt) return;
-		this._currentInt = activeInt;
-		if (activeInt) {
-			this.elDevEditor.classList.add("vis-int-mode");
-			this.elDevEditor.innerHTML = this._renderInteractionHtml(activeInt);
-			if (!this._loggedInteractions?.has(activeInt)) {
-				this._logInteraction(activeInt);
-			}
-		} else {
-			this.elDevEditor.classList.remove("vis-int-mode");
-			this.elDevEditor.innerHTML = renderEditorHtml(this.dev, true, "none");
-		}
+	_lessonTsAt(cum) {
+		return this._tsOrigin + (cum - (this._tsOriginCum || 0));
+	}
+
+	_logInteractionsUpTo(ts) {
+		const list = this._interactions;
+		while (
+			this._nextIntIdx < list.length &&
+			list[this._nextIntIdx].timestamp <= ts
+		)
+			this._logInteraction(list[this._nextIntIdx++]);
 	}
 
 	_logInteraction(it) {
-		if (!this._loggedInteractions) this._loggedInteractions = new Set();
-		this._loggedInteractions.add(it);
 		const k = INTERACTION_KINDS[it.interaction] || {
 			icon: "💬",
 			label: "Interaction",
@@ -760,12 +986,17 @@ class Simulator {
 			offset: { x: 14, y: 18 },
 		});
 
-		const showTip = (e, st) => {
+		const showTip = (e, st, fileKey) => {
 			const idx = this._charIndexAtPoint(
 				e.clientX,
 				e.clientY,
 				e.currentTarget,
 			);
+			if (this.divergence.on()) {
+				this._hoverTip.hide();
+				this.divergence.hover(e, st, idx, fileKey);
+				return;
+			}
 			const ts = idx !== null && idx < st.charTs.length ? st.charTs[idx] : 0;
 			if (!ts) {
 				this._hoverTip.hide();
@@ -773,9 +1004,18 @@ class Simulator {
 			}
 			this._hoverTip.show(e, fmtTs(ts).split("  ")[1] ?? fmtTs(ts));
 		};
-		const hideTip = () => this._hoverTip.hide();
+		const hideTip = () => {
+			this._hoverTip.hide();
+			this.divergence.hideTip();
+		};
 
-		this.elEditor.addEventListener("mousemove", (e) => showTip(e, this.main));
+		this.elEditor.addEventListener("mousemove", (e) =>
+			showTip(
+				e,
+				this._shown?.state || this.main,
+				this._shown?.file || this._activeFilename,
+			),
+		);
 		this.elEditor.addEventListener("mouseleave", hideTip);
 		this.elDevEditor.addEventListener("mousemove", (e) =>
 			showTip(e, this.dev),
@@ -857,20 +1097,37 @@ class Simulator {
 		}, 500);
 	}
 
+	_goToAnchor() {
+		const i = this._noteShown;
+		if (i < 0 || this.micro[i][4] !== "go-to") return null;
+		const dest = goToDestination(this.micro, i);
+		const file = dest?.file || this._activeFilename;
+		const state = this._files[file];
+		const pos = dest && state ? state.anchors[dest.anchor] : undefined;
+		return pos == null ? null : { file, state, pos };
+	}
+
 	_renderEditors() {
+		const goTo = this._goToAnchor();
+		const file = goTo ? goTo.file : this._activeFilename;
+		const state = goTo ? goTo.state : this.main;
+		this._shown = { file, state };
+		if (file !== this._activeFilename)
+			this.fileViewer.setTabs(visibleFileTabs(this._files, file), file);
 		const LP = window.LanguageProfiles;
 		const lessonExt = LP ? LP.lessonFileExtension(this._lessonFile) : null;
 		const mainFileType =
-			langShortId(this._activeFilename, null) ||
-			langShortId(lessonExt, null) ||
-			"html";
+			langShortId(file, null) || langShortId(lessonExt, null) || "html";
 		this.fileViewer.setEditorHtml(
-			renderEditorHtml(this.main, true, mainFileType),
+			renderEditorHtml(
+				state,
+				state === this.main,
+				mainFileType,
+				this.divergence.shades(state, file),
+				goTo ? goTo.pos : null,
+			),
 		);
-		if (!this._currentInt) {
-			this.elDevEditor.classList.remove("vis-int-mode");
-			this.elDevEditor.innerHTML = renderEditorHtml(this.dev, true, "none");
-		}
+		this.elDevEditor.innerHTML = renderEditorHtml(this.dev, true, "none");
 		this._syncCursorBlink();
 		if (this.elAutoScroll.checked) this._followCursor();
 	}
@@ -887,7 +1144,9 @@ class Simulator {
 	}
 
 	_followCursor() {
-		const cur = this.elEditor.querySelector(".vis-cursor");
+		const cur =
+			this.elEditor.querySelector(".vis-anchor") ||
+			this.elEditor.querySelector(".vis-cursor");
 		if (!cur) return;
 		const c = this.elEditor;
 		const h = c.clientHeight;
@@ -957,10 +1216,51 @@ class Simulator {
 			return;
 		}
 		try {
-			const html = (this._files["MAIN"] || this.main).text;
-			this.fileViewer.setPreviewSrcdoc(this._inlineFiles(html) || "");
+			const html = (this._files[previewFileKey(this._files)] || this.main)
+				.text;
+			const doc = this._inlineFiles(html) || "";
+			if (doc !== this._previewDoc) {
+				this._previewDoc = doc;
+				this._consoleGen++;
+				this._consoleLines = [];
+				this._renderConsole();
+				this.fileViewer.setPreviewSrcdoc(
+					consolePreviewSrcdoc(doc, this._consoleGen),
+				);
+			}
 		} catch (_) {}
 		this._previewDirty = false;
+	}
+
+	_onConsoleMessage(e) {
+		const d = e.data;
+		if (!d || d.leoConsole !== this._consoleGen) return;
+		if (e.source !== this.elPreview.contentWindow) return;
+		this._consoleLines = addConsoleLine(
+			this._consoleLines,
+			d.level,
+			String(d.text),
+		);
+		this._renderConsole();
+	}
+
+	_renderConsole() {
+		const el = this.elDevConsole;
+		if (!el) return;
+		el.innerHTML = "";
+		for (const line of this._consoleLines) {
+			const row = document.createElement("div");
+			row.className = `vis-console-line vis-console-${line.level}`;
+			if (line.count > 1) {
+				const n = document.createElement("span");
+				n.className = "vis-console-count";
+				n.textContent = String(line.count);
+				row.appendChild(n);
+			}
+			row.appendChild(document.createTextNode(line.text));
+			el.appendChild(row);
+		}
+		el.scrollTop = el.scrollHeight;
 	}
 
 	_inlineFiles(html) {
@@ -996,6 +1296,144 @@ class Simulator {
 		this.elEventLog.innerHTML = "";
 	}
 
+	_syncNote() {
+		this._syncMedia();
+		const i = noteAt(
+			this.micro,
+			this._notes,
+			this.microIdx,
+			this._questionEnds,
+		);
+		if (i === this._noteShown) return;
+		this._noteShown = i;
+		this.elNoteBanner.hidden = i < 0;
+		if (i < 0) return;
+		const [, text, , , kind] = this.micro[i];
+		if (
+			kind === "go-to" &&
+			goToTargetsDev(this.micro, i) &&
+			this._elRightMain.classList.contains("dev-collapsed")
+		)
+			this._setDevCollapsed(false, false);
+		this.elNoteBanner.dataset.kind = kind || "note";
+		const { where, why } =
+			kind === "go-to" ? goToNoteParts(text) : { where: text, why: "" };
+		this.elNoteText.textContent = noteDisplayText(where);
+		const href = kind === "web" ? mediaSrc("web", String(text).trim()) : "";
+		if (href) {
+			const link = document.createElement("a");
+			link.className = "vis-note-link";
+			link.href = href;
+			link.target = "_blank";
+			link.rel = "noopener";
+			link.textContent = href;
+			this.elNoteText.replaceChildren(link);
+		}
+		if (
+			kind === "image" &&
+			mediaSrc("image", text, this._imageUris, this._imagesBase)
+		) {
+			const open = document.createElement("button");
+			open.className = "vis-note-open";
+			open.type = "button";
+			open.textContent = "Show image";
+			open.onclick = () => this._openMedia(i);
+			this.elNoteText.append(open);
+		}
+		if (why) {
+			const chip = document.createElement("span");
+			chip.className = "vis-note-why";
+			chip.textContent = noteDisplayText(why);
+			this.elNoteText.append(chip);
+		}
+		const asked = kind === "question" && this._questionAsked?.get(i);
+		const who =
+			asked &&
+			answeredByText(asked.answered_by, (id) => this._lookupStudentName(id));
+		if (who) {
+			const line = document.createElement("div");
+			line.className = "vis-note-answer";
+			line.textContent = `Answered by: ${who}`;
+			this.elNoteText.append(line);
+		}
+	}
+
+	_syncMedia() {
+		if (this._media && this.microIdx <= this._media.at) this._closeMedia();
+	}
+
+	_closeMedia() {
+		this._media?.win.remove();
+		this._media = null;
+	}
+
+	_openMedia(i) {
+		const [, name, , , , pinned] = this.micro[i];
+		const src = mediaSrc("image", name, this._imageUris, this._imagesBase);
+		if (!src) return;
+		this._closeMedia();
+		const { win, titleEl, body } = _makeFloatWin({
+			className: "float-win vis-media-win",
+			onClose: () => this._closeMedia(),
+			parent: this.elRoot,
+			drag: {
+				keepVisible: 80,
+				onMove: (left, top) => (this._mediaPos = { left, top }),
+			},
+		});
+		titleEl.textContent = `${pinned ? "📌 " : ""}${name}`;
+		titleEl.title = name;
+		const img = document.createElement("img");
+		img.className = "vis-media-img";
+		img.alt = name;
+		img.onerror = () => {
+			win.style.display = "none";
+		};
+		img.src = src;
+		body.appendChild(img);
+		win.style.display = "flex";
+		this._placeMedia(win, img);
+		this._media = { at: i, win };
+	}
+
+	_placeMedia(win, img) {
+		const box = this.elEditorWrap.getBoundingClientRect();
+		const maxW = Math.max(240, box.width - 40);
+		img.style.maxWidth = `${Math.min(maxW, box.width * 0.7)}px`;
+		img.style.maxHeight = `${box.height * 0.7}px`;
+		const at = this._mediaPos;
+		if (at) {
+			win.style.left = `${Math.min(at.left, window.innerWidth - 80)}px`;
+			win.style.top = `${Math.min(at.top, window.innerHeight - 30)}px`;
+			return;
+		}
+		win.style.right = `${window.innerWidth - box.right + 20}px`;
+		win.style.top = `${box.top + box.height / 2}px`;
+		win.style.transform = "translateY(-50%)";
+	}
+
+	_syncPlayButtons() {
+		for (const btn of [this.elPlay, this.elNotePlay]) {
+			btn.textContent = this.playing ? "❚❚" : "▶︎";
+			btn.title = this.playing ? "Pause" : "Play";
+			btn.classList.toggle("playing", this.playing);
+		}
+	}
+
+	_applyNoteColors(colors) {
+		if (!colors) return;
+		const root = document.getElementById("vis-root");
+		const set = (name, value) => {
+			if (typeof value === "string" && /^#[0-9a-f]{3,8}$/i.test(value))
+				root.style.setProperty(name, value);
+		};
+		set("--sim-note-bg", colors.note);
+		set("--sim-question-bg", colors.question);
+		set("--sim-goto-bg", colors.goTo);
+		set("--sim-goto-fg", colors.goToText);
+		set("--sim-image-bg", colors.image);
+	}
+
 	_snapPastSkips(playMs) {
 		if (!this.elSkipPauses || !this.elSkipPauses.checked) return playMs;
 		for (const r of this._skipRegions) {
@@ -1018,37 +1456,21 @@ class Simulator {
 		this._activeEditor = "main";
 		this._selAnchorMain = null;
 		this._logBuf = [];
-		this._loggedInteractions = new Set();
-
-		const sortedInts = this._interactions || [];
-		let intIdx = 0;
-		const lessonTsAtCum = (cum) =>
-			this._tsOrigin + (cum - (this._tsOriginCum || 0));
+		this._nextIntIdx = 0;
 		while (
 			this.microIdx < this.micro.length &&
 			this._microCumDelay[this.microIdx] < this._playMs
 		) {
-			const evLessonTs = lessonTsAtCum(this._microCumDelay[this.microIdx]);
-			while (
-				intIdx < sortedInts.length &&
-				sortedInts[intIdx].timestamp <= evLessonTs
-			) {
-				this._logInteraction(sortedInts[intIdx]);
-				intIdx++;
-			}
+			this._logInteractionsUpTo(
+				this._lessonTsAt(this._microCumDelay[this.microIdx]),
+			);
 			this._handle(this.micro[this.microIdx]);
 			this.microIdx++;
 		}
-		const finalLessonTs = lessonTsAtCum(this._playMs);
-		while (
-			intIdx < sortedInts.length &&
-			sortedInts[intIdx].timestamp <= finalLessonTs
-		) {
-			this._logInteraction(sortedInts[intIdx]);
-			intIdx++;
-		}
+		this._logInteractionsUpTo(this._lessonTsAt(this._playMs));
 		this._silent = false;
 		this._updateFileTabs();
+		this._syncNote();
 
 		this._clearEventLog();
 		const frag = document.createDocumentFragment();
@@ -1061,7 +1483,6 @@ class Simulator {
 		this.elEventLog.appendChild(frag);
 		this.elEventLog.scrollTop = this.elEventLog.scrollHeight;
 
-		this._currentInt = null;
 		this._renderEditors();
 		this._updatePreview(true);
 		this._paintHud();
@@ -1070,10 +1491,29 @@ class Simulator {
 
 if (typeof module !== "undefined" && module.exports) {
 	module.exports = {
+		addConsoleLine,
 		computeSkipRegions,
+		consolePreviewSrcdoc,
 		exportFileEntries,
+		goToDestination,
+		goToNoteParts,
+		goToTargetsDev,
+		leoConsoleHook,
 		mainExportName,
+		mediaSrc,
 		PAUSE_CAP_MS,
+		noteAt,
+		noteDisplayText,
+		noteSteps,
+		questionEnds,
+		questionInteractions,
+		answeredByText,
+		pauseStepIn,
+		simLogUrlAllowed,
+		tsDayTitle,
+		withLogNotes,
+		previewFileKey,
 		visibleFileTabs,
+		withHeadScript,
 	};
 }

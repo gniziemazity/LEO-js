@@ -164,6 +164,13 @@ function expandEvents(events) {
 			continue;
 		}
 
+		if ("note" in ev) {
+			const step = ["note", ev.note, ts, DELAY_OPS, ev.note_kind || "note"];
+			if (ev.pin === true) step.push(true);
+			micro.push(step);
+			continue;
+		}
+
 		const editor = currentEditor;
 
 		if ("char" in ev) {
@@ -670,7 +677,24 @@ function replayStep(ctx, act, hooks = {}) {
 		const [, code, ts, delay, editor] = act;
 		return replayCodeInsert(ctx, code, ts, delay, editor, hooks);
 	}
+	if (kind === "note") {
+		const [, text, ts, delay, noteKind] = act;
+		log(ts, `${noteIcon(noteKind)}  ${text}`, CLR.accent);
+		return delay;
+	}
 	return DELAY_OPS;
+}
+
+const NOTE_ICONS = {
+	note: "💬",
+	question: "❓",
+	"go-to": "➡️",
+	image: "🖼️",
+	web: "🌐",
+};
+
+function noteIcon(kind) {
+	return NOTE_ICONS[kind] || NOTE_ICONS.note;
 }
 
 if (typeof module !== "undefined" && module.exports) {
@@ -701,5 +725,6 @@ if (typeof module !== "undefined" && module.exports) {
 		applyAtomicText,
 		isLiteralCodeInsert,
 		expandEvents,
+		noteIcon,
 	};
 }

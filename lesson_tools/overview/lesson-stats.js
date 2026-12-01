@@ -174,6 +174,29 @@ function renderLessonStats(body) {
 		);
 	}
 
+	const typedChars = numFor("chars");
+	const typedDevChars = numFor("dev_chars");
+	if (anyPos(typedChars) || anyPos(typedDevChars)) {
+		addStackedBarCard(
+			body,
+			"Typed Characters",
+			lessonNames,
+			[
+				{ label: "Editor", data: typedChars, color: THEME.label },
+				{
+					label: "Dev Tools",
+					data: typedDevChars,
+					color: _hexToRgba(THEME.label, 0.35),
+				},
+			].filter((s) => anyPos(s.data)),
+			{
+				yScale: 1.1,
+				legend: true,
+				tooltip: false,
+			},
+		);
+	}
+
 	const LESSON_MIN = 90;
 	const duration = numFor("coding_min");
 	if (anyPos(duration)) {

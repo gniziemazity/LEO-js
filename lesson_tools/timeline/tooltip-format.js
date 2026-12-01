@@ -256,11 +256,3 @@ function _renderStudentGrid(sorted, blockLangs, perLangCounts, maxLangWidths) {
 	grid += "</div>";
 	return grid;
 }
-
-function _wrapBarTooltip(headerHtml, gridHtml) {
-	return [
-		`<div class="tt-bar-fixed">${headerHtml}</div>`,
-		`<div class="tt-bar-fixed">──────────</div>`,
-		`<div class="tt-bar-scroll">${gridHtml}</div>`,
-	].join("");
-}

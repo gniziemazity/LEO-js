@@ -115,7 +115,14 @@ function showPage(name) {
 }
 
 function _applyInitialTab() {
-	const tab = new URLSearchParams(location.search).get("tab");
+	const params = new URLSearchParams(location.search);
+	const lang = params.get("lang");
+	const langCb = document.getElementById("follow-mode-lang-cb");
+	if (langCb && (lang === "1" || lang === "true")) {
+		langCb.checked = true;
+		_onProgressControlChange();
+	}
+	const tab = params.get("tab");
 	if (!tab) return;
 	const want = tab.trim().toLowerCase();
 	const btn = [

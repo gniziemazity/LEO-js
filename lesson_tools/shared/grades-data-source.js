@@ -18,6 +18,7 @@ class GradesDataSource extends DataSource {
 		this.rootName = folder
 			? String(folder).split(/[\\/]/).filter(Boolean).pop()
 			: "grades";
+		this.rootUrl = new URL("/grades-data/", location.href).href;
 		return this;
 	}
 	async _addDirFiles(rel) {
@@ -102,6 +103,7 @@ class GradesDataSource extends DataSource {
 					name: match.name,
 					isReadOnly: true,
 					serverWritable: true,
+					rootUrl: this.rootUrl,
 				});
 			}
 		}

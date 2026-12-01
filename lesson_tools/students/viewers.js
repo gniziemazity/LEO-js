@@ -38,10 +38,7 @@ function _setView(bodyId, mode) {
 }
 
 function _findInstructionsFile() {
-	for (const [key, f] of _allFiles) {
-		if (/(?:^|\/)instructions\.html?$/i.test(key)) return f;
-	}
-	return null;
+	return findInstructionsFile(_allFiles);
 }
 
 function _groupFolder() {
@@ -80,14 +77,7 @@ async function _instructionsSrcdoc(file) {
 		html = await r.text();
 		base = new URL(".", new URL(url, location.href).href).href;
 	}
-	const baseTag = base ? `<base href="${base}">` : "";
-	return (
-		`<!DOCTYPE html><html><head><meta charset="utf-8">${baseTag}` +
-		"<style>body{margin:14px 18px;font-family:sans-serif;font-size:14px;" +
-		`line-height:1.6;color:${THEME.textStrong};background:#eef8ef}` +
-		"img{max-width:100%;height:auto}</style>" +
-		`</head><body>${html}</body></html>`
-	);
+	return instructionsDoc(html, base);
 }
 
 async function _downloadPlan() {
@@ -138,6 +128,9 @@ async function _renderAssignment() {
 	if (simBtn) simBtn.hidden = _mode !== "lesson";
 	const dlBtn = _vEl("asgn-download-plan");
 	if (dlBtn) dlBtn.hidden = _mode !== "lesson";
+	const viewToggle = _vEl("asgn-view-preview")?.parentElement;
+	if (viewToggle) viewToggle.style.display = _mode === "lesson" ? "none" : "";
+	_setView("asgn-body", _mode === "lesson" ? "preview" : _asgnView);
 	const file = _findInstructionsFile();
 	try {
 		const text = file
@@ -233,17 +226,6 @@ function _setAsgnView(mode) {
 	_syncAsgnButtons();
 }
 
-function _setAsgnCollapsed(collapsed) {
-	const col = _vEl("side-col");
-	if (col) col.classList.toggle("asgn-collapsed", collapsed);
-	const btn = _vEl("asgn-collapse");
-	if (btn) {
-		btn.textContent = collapsed ? "▸" : "▾";
-		btn.title = collapsed ? "Expand assignment" : "Collapse assignment";
-	}
-	_vPersist("students.asgnCollapsed", collapsed ? "1" : "0");
-}
-
 function _ensureViewers() {
 	if (_viewersInit) return;
 	_viewersInit = true;
@@ -272,14 +254,17 @@ function _ensureViewers() {
 	_vEl("asgn-view-stu-code").addEventListener("click", () =>
 		_setBottomView("code"),
 	);
-	_vEl("asgn-collapse").addEventListener("click", () => {
-		const col = _vEl("side-col");
-		_setAsgnCollapsed(!(col && col.classList.contains("asgn-collapsed")));
+	installCollapse({
+		host: _vEl("side-col"),
+		className: "asgn-collapsed",
+		toggleEl: document.querySelector("#asgn-pane .sp-head"),
+		glyphEl: _vEl("asgn-collapse"),
+		storageKey: "students.asgnCollapsed",
+		what: "assignment",
 	});
 
 	_setView("asgn-body", _asgnView);
 	_syncAsgnButtons();
-	_setAsgnCollapsed(_vRestore("students.asgnCollapsed", "0") === "1");
 }
 
 function _ensureCodeFV() {

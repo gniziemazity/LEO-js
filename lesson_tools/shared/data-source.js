@@ -4,6 +4,7 @@ class DataSource {
 	constructor() {
 		this.files = new Map();
 		this.rootName = "";
+		this.rootUrl = "";
 		this.rootHandle = null;
 		this.isReadOnly = false;
 		this.manifest = null;

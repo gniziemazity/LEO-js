@@ -58,7 +58,7 @@ class FileViewer {
 				<div class="fv-tabs"></div>
 				<pre class="fv-editor"></pre>
 			</div>
-			<div class="fv-divider" title="Drag to resize"></div>
+			<div class="drag-divider" title="Drag to resize"></div>
 			<div class="fv-right">
 				<div class="fv-preview-head"></div>
 				<iframe class="fv-preview" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"></iframe>
@@ -67,7 +67,7 @@ class FileViewer {
 		this._rootEl = rootEl;
 		this._tabsEl = rootEl.querySelector(".fv-tabs");
 		this.editorEl = rootEl.querySelector(".fv-editor");
-		this._dividerEl = rootEl.querySelector(".fv-divider");
+		this._dividerEl = rootEl.querySelector(".drag-divider");
 		this.previewEl = rootEl.querySelector(".fv-preview");
 		this._rightEl = rootEl.querySelector(".fv-right");
 		this._previewHeadEl = rootEl.querySelector(".fv-preview-head");
