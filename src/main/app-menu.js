@@ -89,6 +89,10 @@ function createApplicationMenu() {
 					label: "Add Students…",
 					click: () => send("add-students"),
 				},
+				{
+					label: "Print QR Cards…",
+					click: () => send("print-qr-cards"),
+				},
 				{ type: "separator" },
 				{
 					label: "Exit",

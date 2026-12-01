@@ -16,6 +16,8 @@ const LOAD_ORDER = [
 	"snippet-overlay.js",
 	"note-overlay.js",
 	"media-overlay.js",
+	"scan-overlay.js",
+	"poll-overlay.js",
 	"overlays.js",
 ];
 
@@ -109,7 +111,15 @@ function el(id) {
 		if (!node._listeners.has(type)) node._listeners.set(type, []);
 		node._listeners.get(type).push(fn);
 	};
+	node.attributes = {};
+	node.setAttribute = (name, value) => {
+		node.attributes[name] = String(value);
+		if (name === "class") node.className = value;
+	};
+	node.getAttribute = (name) =>
+		name in node.attributes ? node.attributes[name] : null;
 	node.blur = () => {};
+	node.click = () => {};
 	node.scrollIntoView = () => {};
 	Object.defineProperty(node, "firstChild", {
 		get: () => node.children[0] || null,
@@ -120,6 +130,34 @@ function el(id) {
 			node.children.length = 0;
 		},
 	});
+	return node;
+}
+
+function canvasEl() {
+	const node = el("");
+	node.width = 0;
+	node.height = 0;
+	const ctx = {
+		canvas: node,
+		getImageData: (x, y, width, height) => ({
+			width,
+			height,
+			data: new Uint8ClampedArray(width * height * 4),
+		}),
+		measureText: () => ({ width: 0 }),
+	};
+	for (const name of [
+		"drawImage",
+		"beginPath",
+		"moveTo",
+		"lineTo",
+		"closePath",
+		"stroke",
+		"fillRect",
+		"fillText",
+	])
+		ctx[name] = () => {};
+	node.getContext = () => ctx;
 	return node;
 }
 
@@ -173,6 +211,29 @@ function build(opts = {}) {
 		"mdPin",
 		"modeBtnPin",
 		"lesson-container",
+		"attendanceBtn",
+		"attendanceCount",
+		"scanOverlay",
+		"scTitle",
+		"scStatus",
+		"scShots",
+		"scGrid",
+		"scInput",
+		"scanKeys",
+		"scanModeLabel",
+		"scReset",
+		"pollOverlay",
+		"plTitle",
+		"plStatus",
+		"plShots",
+		"plGrid",
+		"plInput",
+		"plPhoto",
+		"plNext",
+		"plBack",
+		"plModal",
+		"plCorrect",
+		"plIncorrect",
 	];
 	const nodes = {};
 	for (const id of ids) nodes[id] = el(id);
@@ -183,6 +244,8 @@ function build(opts = {}) {
 	nodes.noteOverlay.classList.add("overlay overlay-pad-ok");
 	nodes.mediaOverlay.classList.add("overlay overlay-pad-ok");
 	nodes.interactionOverlay.classList.add("overlay overlay-pad-ok");
+	nodes.scanOverlay.classList.add("overlay");
+	nodes.pollOverlay.classList.add("overlay");
 
 	const overlayIds = [
 		"questionOverlay",
@@ -191,6 +254,8 @@ function build(opts = {}) {
 		"noteOverlay",
 		"mediaOverlay",
 		"interactionOverlay",
+		"scanOverlay",
+		"pollOverlay",
 	];
 
 	const interactionBtns = [el("btnQuestion"), el("btnHelp")];
@@ -200,7 +265,8 @@ function build(opts = {}) {
 		body: el("body"),
 		documentElement: root,
 		getElementById: (id) => nodes[id] || null,
-		createElement: () => el(""),
+		createElement: (tag) => (tag === "canvas" ? canvasEl() : el("")),
+		createElementNS: (ns, tag) => Object.assign(el(""), { tagName: tag }),
 		createDocumentFragment: () => {
 			const frag = el("");
 			frag._fragment = true;
@@ -245,6 +311,13 @@ function build(opts = {}) {
 		},
 		cancelAnimationFrame() {},
 		ResizeObserver: opts.ResizeObserver,
+		Worker: opts.Worker,
+		createImageBitmap: async ({ width = 40, height = 30 } = {}) => ({
+			width,
+			height,
+			close() {},
+		}),
+		getComputedStyle: () => ({ getPropertyValue: () => "" }),
 		console,
 		LeoBlocks: require(path.join(BASE, "shared/blocks.js")),
 		GoToTarget: require(path.join(BASE, "shared/go-to-target.js")),
@@ -257,12 +330,15 @@ function build(opts = {}) {
 		"const CodeTextRenderer = window.CodeTextRenderer;",
 		fs.readFileSync(path.join(BASE, "shared/interaction-view.js"), "utf-8"),
 		"const InteractionView = window.InteractionView;",
+		fs.readFileSync(path.join(BASE, "shared/question-options.js"), "utf-8"),
+		"const QuestionOptions = window.QuestionOptions;",
 		...LOAD_ORDER.map((f) => fs.readFileSync(path.join(REMOTE, f), "utf-8")),
 	].join("\n;\n");
 
 	const exported =
 		src +
 		"\n;module.exports={setAutoTypingActive,setTouchpadMode,initTouchpad," +
+		"registerTouchpadMode," +
 		"showQuestionOverlay,closeQuestionOverlayUI,showGoToOverlay," +
 		"closeGoToOverlayUI,showSnippetOverlay,closeSnippetOverlayUI," +
 		"resyncOverlays," +
@@ -277,6 +353,10 @@ function build(opts = {}) {
 		"pinMediaWindow,setPinnedWindows,unpinWindows,closeActiveOverlay," +
 		"handleInteractionBtn,interactionAsk,closeInteractionOverlay:()=>interactionOverlay.closeOverlay()," +
 		"setStudents,activePadOverlay,onRandomizerResult," +
+		"setPresent,openScanner,scanReset,scanPhotoChosen,scanAddPhoto,scanToggleMode," +
+		"scanApplyReads:(r)=>scanOverlay.applyReads(r),registerPhotoSource," +
+		"openPoll,pollNext,pollBack,pollVerdict,pollPhotoChosen,pollAddPhoto," +
+		"pollApplyReads:(r)=>pollOverlay.applyReads(r)," +
 		"padMode:()=>(touchpadActive?touchpadMode:null)};";
 	new Function(...Object.keys(sandbox), exported)(...Object.values(sandbox));
 

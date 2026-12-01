@@ -316,9 +316,10 @@ function closeTouchpad() {
 }
 
 async function setTouchpadMode(mode) {
-	if (!touchpadModeHandlers[mode] && mode === "keyboard" && !keyInputAllowed())
+	const handler = touchpadModeHandlers[mode];
+	if (!handler && mode === "keyboard" && !keyInputAllowed()) return;
+	if (blockingOverlayOpen() && !(handler && activeModeHandler === handler))
 		return;
-	if (!touchpadModeHandlers[mode] && blockingOverlayOpen()) return;
 	if (autoPilot) {
 		if (touchpadModeHandlers[mode] || blockingOverlayOpen()) return;
 		if (touchpadActive && !activeModeHandler && touchpadMode === mode) {

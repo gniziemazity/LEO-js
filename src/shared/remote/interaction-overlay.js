@@ -50,7 +50,7 @@ class InteractionOverlay extends RemoteOverlay {
 		if (asks) {
 			this.askerSelect = InteractionView.fillAskerRow(
 				document.getElementById("iAskerRow"),
-				InteractionView.askerChoices(students, teacherName),
+				InteractionView.askerChoices(students, teacherName, currentPresent),
 				(asker) =>
 					(this.el.style.background = InteractionView.interactionBgVar(
 						type,
@@ -103,18 +103,22 @@ class InteractionOverlay extends RemoteOverlay {
 		this.startWaiting(asker, this.type, questionText);
 
 		const grid = document.getElementById("iGrid");
-		const answered = (idx) => () =>
-			this.closeOverlay(InteractionView.participantId(idx));
-		this.fillStudentGrid(grid, currentStudents, answered);
-		grid.appendChild(
-			this.makeStudentBtn(
-				teacherName,
-				answered(InteractionView.TEACHER_ASKER),
-			),
-		);
-		grid.insertBefore(
+		const { text, options } =
+			QuestionOptions.parseQuestionOptions(questionText);
+		if (options.length >= 2) {
+			grid.innerHTML = "";
+			grid.appendChild(
+				this.makeActionBtn("📷", () =>
+					openPoll(text, options, () => this.closeOverlay()),
+				),
+			);
+			return;
+		}
+		this.fillAnswerGrid(
+			grid,
+			currentStudents,
+			(idx) => this.closeOverlay(InteractionView.participantId(idx)),
 			this.makeActionBtn("🎲", () => sendMessage("question-randomize", {})),
-			grid.firstChild,
 		);
 	}
 

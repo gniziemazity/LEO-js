@@ -1,11 +1,7 @@
 const remoteOverlays = [];
 
 function activeRemoteOverlay() {
-	for (const overlay of remoteOverlays) {
-		const el = overlay.el;
-		if (el && el.classList.contains("active")) return overlay;
-	}
-	return null;
+	return remoteOverlays.find((overlay) => overlay.isOpen()) || null;
 }
 
 function syncOverlayChrome() {
@@ -22,23 +18,18 @@ function closeActiveOverlay() {
 function syncOverlaysToAutoTyping(active) {
 	for (const overlay of remoteOverlays) {
 		if (!overlay.hidesWhileIdle()) continue;
-		const el = overlay.el;
-		if (!active && el && el.classList.contains("active")) overlay.open();
+		if (!active && overlay.isOpen()) overlay.open();
 		else if (active && overlay.held) overlay.open();
 	}
 }
 
 function activePadOverlay() {
-	for (const overlay of remoteOverlays) {
-		const el = overlay.el;
-		if (
-			el &&
-			el.classList.contains("active") &&
-			el.classList.contains("overlay-pad-ok")
-		)
-			return overlay;
-	}
-	return null;
+	return (
+		remoteOverlays.find(
+			(overlay) =>
+				overlay.isOpen() && overlay.el.classList.contains("overlay-pad-ok"),
+		) || null
+	);
 }
 
 class RemoteOverlay {
@@ -55,6 +46,11 @@ class RemoteOverlay {
 
 	get el() {
 		return document.getElementById(this.overlayId);
+	}
+
+	isOpen() {
+		const el = this.el;
+		return !!el && el.classList.contains("active");
 	}
 
 	chromeClose() {
@@ -139,13 +135,23 @@ class RemoteOverlay {
 		grid,
 		students,
 		makeOnClick,
-		indexes = InteractionView.sortedStudentIndexes(students),
+		indexes = InteractionView.presentIndexes(students, currentPresent),
 	) {
 		grid.innerHTML = "";
 		for (const idx of indexes) {
 			const name = students[idx];
 			grid.appendChild(this.makeStudentBtn(name, makeOnClick(idx, name)));
 		}
+	}
+
+	fillAnswerGrid(grid, students, onAnswer, firstBtn) {
+		this.fillStudentGrid(grid, students, (idx) => () => onAnswer(idx));
+		grid.insertBefore(firstBtn, grid.firstChild);
+		grid.appendChild(
+			this.makeStudentBtn(teacherName, () =>
+				onAnswer(InteractionView.TEACHER_ASKER),
+			),
+		);
 	}
 
 	markPicked(grid, name) {

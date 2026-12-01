@@ -29,6 +29,16 @@
 				>
 					✈️
 				</button>
+				<button
+					id="attendanceBtn"
+					class="interaction-btn btn-attendance"
+					onclick="openScanner()"
+					title="Attendance (photograph the students' QR cards)"
+					disabled
+				>
+					<span>🧑‍🎓</span>
+					<span id="attendanceCount" class="attendance-count"></span>
+				</button>
 				<div id="timerSection">
 					<button
 						id="timerStartBtn"
@@ -73,7 +83,35 @@
 			<div class="empty-state">Connecting to LEO...</div>
 		</div>
 
-		<div id="touchpadOverlay" class="touchpad-overlay">
+		<div id="touchpadOverlay" class="touchpad-overlay"></div>
+
+		<div id="padToolbars" class="pad-toolbars">
+			<div id="scanKeys" class="touchpad-toolbar scan-bar">
+				<button
+					class="mode-side-btn pad-bar-btn"
+					onclick="scanAddPhoto()"
+					title="Take a photo of the QR cards"
+					aria-label="Take a photo"
+				>
+					<span class="side-btn-emoji">📷</span>
+				</button>
+				<button
+					class="mode-side-btn pad-bar-btn"
+					id="scanMode"
+					onclick="scanToggleMode()"
+					title="What the photo shows: the cards held up by students who are present, or the cards left on the desk by students who are absent"
+				>
+					<span class="pad-bar-label" id="scanModeLabel">Present</span>
+				</button>
+				<button
+					class="mode-side-btn pad-bar-btn"
+					id="scReset"
+					onclick="scanReset()"
+					title="Forget the attendance: every student counts again"
+				>
+					<span class="pad-bar-label">Reset</span>
+				</button>
+			</div>
 			<div id="touchpadEditKeys" class="touchpad-toolbar touchpad-edit-bar">
 				<button
 					class="mode-side-btn pad-bar-btn"
@@ -332,11 +370,82 @@
 			</div>
 		</div>
 
+		<div id="scanOverlay" class="overlay">
+			<div class="popup-modal scan-modal">
+				<div class="popup-title" id="scTitle">Attendance</div>
+				<div class="scan-status" id="scStatus" style="display: none"></div>
+				<div class="scan-body">
+					<div class="scan-shots" id="scShots"></div>
+					<div class="popup-student-grid scan-grid" id="scGrid"></div>
+				</div>
+				<input
+					type="file"
+					class="scan-input"
+					id="scInput"
+					accept="image/*"
+					capture="environment"
+					onchange="scanPhotoChosen(this.files)"
+				/>
+			</div>
+		</div>
+
+		<div id="pollOverlay" class="overlay">
+			<div class="popup-modal scan-modal poll-modal" id="plModal">
+				<div class="popup-title" id="plTitle">Poll</div>
+				<div class="scan-status" id="plStatus" style="display: none"></div>
+				<div class="scan-body">
+					<div class="scan-shots" id="plShots"></div>
+					<div class="popup-student-grid scan-grid" id="plGrid"></div>
+				</div>
+				<input
+					type="file"
+					class="scan-input"
+					id="plInput"
+					accept="image/*"
+					capture="environment"
+					onchange="pollPhotoChosen(this.files)"
+				/>
+				<div class="popup-actions">
+					<button
+						class="popup-confirm"
+						id="plPhoto"
+						onclick="pollAddPhoto()"
+						title="Take a photo of the raised cards"
+					>
+						📷
+					</button>
+					<button class="popup-confirm" id="plNext" onclick="pollNext()">
+						Next
+					</button>
+					<button
+						class="popup-confirm poll-correct"
+						id="plCorrect"
+						onclick="pollVerdict(true)"
+						style="display: none"
+					>
+						Correct
+					</button>
+					<button
+						class="popup-confirm poll-incorrect"
+						id="plIncorrect"
+						onclick="pollVerdict(false)"
+						style="display: none"
+					>
+						Incorrect
+					</button>
+					<button class="popup-confirm" id="plBack" onclick="pollBack()">
+						Back
+					</button>
+				</div>
+			</div>
+		</div>
+
 		<script src="code-text.js"></script>
 		<script src="go-to-target.js"></script>
 		<script src="blocks.js"></script>
 		<script src="excerpt-view.js"></script>
 		<script src="interaction-view.js"></script>
+		<script src="question-options.js"></script>
 		<script src="remote/connection.js"></script>
 		<script src="remote/touchpad.js"></script>
 		<script src="remote/timer.js"></script>
@@ -348,6 +457,8 @@
 		<script src="remote/snippet-overlay.js"></script>
 		<script src="remote/note-overlay.js"></script>
 		<script src="remote/media-overlay.js"></script>
+		<script src="remote/scan-overlay.js"></script>
+		<script src="remote/poll-overlay.js"></script>
 		<script src="remote/overlays.js"></script>
 		<script src="remote/plugin.js"></script>
 
@@ -379,6 +490,12 @@
 						break;
 					case "students":
 						setStudents(data.students);
+						break;
+					case "present":
+						setPresent(data.present);
+						break;
+					case "attendance-closed":
+						scanOverlay.closeUI();
 						break;
 					case "question-started":
 						showQuestionOverlay(
@@ -451,6 +568,7 @@
 				if (state.lessonData) updateLessonData(state.lessonData);
 				if (state.currentStep !== undefined)
 					updateCursor({ currentStep: state.currentStep });
+				setPresent(state.present);
 				if (state.students) setStudents(state.students);
 				if (state.activeQuestion)
 					showQuestionOverlay(

@@ -1,4 +1,5 @@
 let currentStudents = [];
+let currentPresent = null;
 
 function setInteractionBtnsVisible(visible) {
 	document
@@ -8,14 +9,67 @@ function setInteractionBtnsVisible(visible) {
 
 function setStudents(students) {
 	currentStudents = students || [];
+	scanOverlay.syncButton();
 }
 
+function setPresent(present) {
+	currentPresent = Array.isArray(present) ? present : null;
+	scanOverlay.syncButton();
+}
+
+const scanOverlay = new ScanOverlay();
+const pollOverlay = new PollOverlay();
 const questionOverlay = new QuestionOverlay();
 const interactionOverlay = new InteractionOverlay();
 const goToOverlay = new GoToOverlay();
 const snippetOverlay = new SnippetOverlay();
 const noteOverlay = new NoteOverlay();
 const mediaOverlay = new MediaOverlay();
+
+function openScanner() {
+	if (scanOverlay.isOpen()) return;
+	scanOverlay.show(currentStudents, currentPresent);
+}
+
+function scanAddPhoto() {
+	scanOverlay.pickPhoto();
+}
+
+function scanToggleMode() {
+	scanOverlay.toggleMode();
+}
+
+function scanPhotoChosen(files) {
+	scanOverlay.readPhoto(files && files[0]);
+}
+
+function scanReset() {
+	scanOverlay.reset();
+}
+
+function openPoll(question, options, onDone) {
+	pollOverlay.show(question, options, onDone);
+}
+
+function pollAddPhoto() {
+	pollOverlay.pickPhoto();
+}
+
+function pollPhotoChosen(files) {
+	pollOverlay.readPhoto(files && files[0]);
+}
+
+function pollNext() {
+	pollOverlay.next();
+}
+
+function pollBack() {
+	pollOverlay.back();
+}
+
+function pollVerdict(correct) {
+	pollOverlay.verdict(correct);
+}
 
 function showQuestionOverlay(question, students, bgColor, options) {
 	questionOverlay.show(question, students, bgColor, options);
@@ -123,6 +177,7 @@ function resyncOverlays(state) {
 	for (const [overlay, live] of host) {
 		if (!live) overlay.close();
 	}
+	scanOverlay.resync(state.present);
 }
 
 function unpinWindows() {

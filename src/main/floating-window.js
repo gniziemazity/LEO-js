@@ -34,6 +34,7 @@ class FloatingWindow {
 	}
 
 	showOrReuse(payload, { shouldPin, gatePin } = {}) {
+		this.payload = payload;
 		this.closePending = false;
 		if (this._fadeTimer) {
 			clearTimeout(this._fadeTimer);
@@ -61,7 +62,8 @@ class FloatingWindow {
 		this.rect = this._floatRect(win);
 		this._onShow(this);
 		win.webContents.on("did-finish-load", () => {
-			if (!win.isDestroyed()) win.webContents.send(this._channel, payload);
+			if (!win.isDestroyed())
+				win.webContents.send(this._channel, this.payload);
 		});
 		win.on("closed", () => {
 			if (this._fadeTimer) {
@@ -81,11 +83,20 @@ class FloatingWindow {
 		this._trackWindowRect(win, () => this.rect);
 	}
 
+	send(channel, ...args) {
+		if (this.isAlive()) this.win.webContents.send(channel, ...args);
+	}
+
+	update(payload) {
+		this.payload = payload;
+		this.send(this._channel, payload);
+	}
+
 	_markPinned(value) {
 		const pinned = !!value;
 		if (pinned === this.pinned) return;
 		this.pinned = pinned;
-		if (this.isAlive()) this.win.webContents.send("pin-state", pinned);
+		this.send("pin-state", pinned);
 		this._onPinChange(this);
 	}
 

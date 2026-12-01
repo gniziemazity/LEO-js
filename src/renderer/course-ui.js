@@ -1,7 +1,10 @@
 const { ipcRenderer } = require("electron");
+const fs = require("fs");
 const path = require("path");
 
 const { planName } = require("../shared/plan-name");
+const InteractionView = require("../shared/interaction-view");
+const { QR_CARDS_FILE, buildQrCardsHtml } = require("./qr-cards");
 
 class CourseUI {
 	constructor(courseManager, fileOperations, lessonManager) {
@@ -182,6 +185,30 @@ class CourseUI {
 
 	hideStudents() {
 		this.modal.classList.remove("active");
+	}
+
+	async printQrCards() {
+		if (!this.courseManager.isOpen()) {
+			alert("Open or create a course first.");
+			return;
+		}
+		const students = this.courseManager.getStudentNames();
+		if (!InteractionView.studentCount(students)) {
+			alert("Add students to the course first.");
+			return;
+		}
+		const file = path.join(this.courseManager.rootPath, QR_CARDS_FILE);
+		try {
+			const html = await buildQrCardsHtml(
+				students,
+				this.courseManager.getName(),
+			);
+			fs.writeFileSync(file, html, "utf8");
+		} catch (e) {
+			alert("Could not write the QR cards: " + e.message);
+			return;
+		}
+		ipcRenderer.send("open-qr-cards", file);
 	}
 
 	_saveStudents() {

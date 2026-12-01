@@ -8,6 +8,7 @@ class QuestionOverlay extends RemoteOverlay {
 	}
 
 	show(question, students, bgColor, options) {
+		this.question = question;
 		document.getElementById("qText").textContent = question;
 
 		const grid = document.getElementById("qGrid");
@@ -15,46 +16,33 @@ class QuestionOverlay extends RemoteOverlay {
 		grid.innerHTML = "";
 		grid.style.display = "none";
 		if (showBtn) showBtn.style.display = "block";
-		this.options = options && options.length ? options : null;
+		this.options = options && options.length >= 2 ? options : null;
 
 		const list = students && students.length ? students : null;
 		this.students = list;
 
-		if (list) {
-			this.fillStudentGrid(
-				grid,
-				list,
-				(idx) => () => this.studentAnswered(idx),
-			);
-		} else {
+		if (list && this.options) {
 			grid.appendChild(
-				this.makeStudentBtn(
-					InteractionView.ANSWERED_LABEL,
-					() => this.studentAnswered(null),
-					"width:100%;margin-bottom:4px",
+				this.makeActionBtn("📷", () =>
+					openPoll(this.question, this.options, () => this.close()),
 				),
 			);
+		} else {
+			this.fillAnswerGrid(
+				grid,
+				list || [],
+				(idx) => this.studentAnswered(idx),
+				list
+					? this.makeActionBtn("🎲", () => this.randomize())
+					: this.makeStudentBtn(
+							InteractionView.ANSWERED_LABEL,
+							() => this.studentAnswered(null),
+							"width:100%;margin-bottom:4px",
+						),
+			);
 		}
-		grid.appendChild(
-			this.makeStudentBtn(teacherName, () =>
-				this.studentAnswered(InteractionView.TEACHER_ASKER),
-			),
-		);
-
-		grid.insertBefore(this.buildActionButtons(), grid.firstChild);
 
 		this.open(bgColor ? bgColor : "var(--clr-question-bg)");
-	}
-
-	buildActionButtons() {
-		const frag = document.createDocumentFragment();
-		if (this.students) {
-			frag.appendChild(this.makeActionBtn("🎲", () => this.randomize()));
-		}
-		if (this.options) {
-			frag.appendChild(this.makeActionBtn("🔤", () => this.showOptions()));
-		}
-		return frag;
 	}
 
 	showToTeacher(animate) {
@@ -76,11 +64,6 @@ class QuestionOverlay extends RemoteOverlay {
 	randomize() {
 		if (!this.students || !this.students.length) return;
 		sendMessage("question-randomize", {});
-	}
-
-	showOptions() {
-		if (!this.options || !this.options.length) return;
-		sendMessage("question-show-options", {});
 	}
 
 	showRandomResult(index, name) {

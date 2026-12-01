@@ -2,6 +2,7 @@ const { ipcRenderer } = require("electron");
 const path = require("path");
 const { buildWindowTitle } = require("../shared/constants");
 const LessonManager = require("./lesson-manager");
+const InteractionView = require("../shared/interaction-view");
 
 class FileOperations {
 	constructor(
@@ -203,8 +204,7 @@ class FileOperations {
 	}
 
 	updateWindowTitle(fileName = "", hasUnsaved = false) {
-		const studentCount =
-			this.students.length > 0 ? this.students.length : null;
+		const studentCount = InteractionView.studentCount(this.students) || null;
 		document.title = buildWindowTitle(
 			fileName,
 			studentCount,

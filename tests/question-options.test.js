@@ -3,7 +3,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { parseQuestionOptions } = require("../src/renderer/question-options");
+const { parseQuestionOptions } = require("../src/shared/question-options");
 
 function labels(options) {
 	return options.map((o) => o.label);

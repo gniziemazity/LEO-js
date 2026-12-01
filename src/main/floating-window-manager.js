@@ -10,8 +10,15 @@ const floatState = {
 	questionShown: false,
 	questionWindowStudentAnswered: null,
 	questionWindowBgColor: null,
-	questionOptions: [],
+	poll: null,
+	celebrating: false,
 };
+
+function flushPoll() {
+	const poll = floatState.poll;
+	floatState.poll = null;
+	if (poll) state.send("poll-result", poll);
+}
 
 const QUESTION_WIN_OFFSCREEN_MARGIN = 40;
 const QUESTION_WIN_SQUARE_SIDE = 700;
@@ -255,7 +262,6 @@ const _questionFloat = makeFloat({
 	},
 	onClosed: () => {
 		_randomizerFloat.close({ force: true });
-		_optionsFloat.close({ force: true });
 		if (app.isQuitting) {
 			floatState.questionWindowStudentAnswered = null;
 			return;
@@ -268,6 +274,8 @@ const _questionFloat = makeFloat({
 			state.send("question-window-closed");
 		}
 		floatState.questionWindowStudentAnswered = null;
+		floatState.celebrating = false;
+		flushPoll();
 	},
 });
 
@@ -320,17 +328,17 @@ const _randomizerFloat = makeFloat({
 	},
 });
 
-const _optionsFloat = makeFloat({
-	channel: "set-options",
+const _attendanceFloat = makeFloat({
+	channel: "set-attendance",
 	make: () => {
-		const { x, y } = _centeredPos(700, 600);
+		const { x, y } = _centeredPos(1100, 700);
 		return _makeFloatingWindow({
-			width: 700,
-			height: 600,
+			width: 1100,
+			height: 700,
 			x,
 			y,
-			title: "Options",
-			html: "../options-window.html",
+			title: "Attendance",
+			html: "../attendance-window.html",
 		});
 	},
 });
@@ -340,7 +348,7 @@ const ALL_FLOATS = [
 	_imageFloat,
 	_webFloat,
 	_randomizerFloat,
-	_optionsFloat,
+	_attendanceFloat,
 ];
 const MEDIA_FLOATS = { image: _imageFloat, web: _webFloat };
 
@@ -349,17 +357,35 @@ function closeAllChildWindows() {
 	closeToolWindows();
 }
 
-function openQuestionWindow(question, bgColor, interaction) {
+function openQuestionWindow(question, bgColor, interaction, options) {
+	flushPoll();
 	_randomizerFloat.close({ force: true });
-	_optionsFloat.close({ force: true });
 	const { emoji, asker } = interaction || {};
-	const payload = { question, bgColor, emoji, studentName: asker };
+	const payload = {
+		question,
+		bgColor,
+		emoji,
+		studentName: asker,
+		options: options || [],
+	};
 	floatState.questionWindowIsLesson = !interaction;
 	floatState.questionShown = false;
 	floatState.questionWindowBgColor = bgColor || null;
-	floatState.questionOptions = [];
 	floatState.questionWindowStudentAnswered = null;
+	floatState.celebrating = false;
 	_questionFloat.showOrReuse(payload, {});
+}
+
+function updateAttendanceList(names) {
+	_attendanceFloat.update({ names });
+}
+
+function openAttendanceList(names) {
+	if (!_attendanceFloat.isAlive()) _attendanceFloat.showOrReuse({ names }, {});
+}
+
+function closeAttendanceList() {
+	_attendanceFloat.close({ force: true });
 }
 
 function _setQuestionBounds(qw, bounds) {
@@ -432,6 +458,9 @@ module.exports = {
 	FLOATING_WINDOW_MIN_HEIGHT,
 	floatState,
 	openQuestionWindow,
+	openAttendanceList,
+	updateAttendanceList,
+	closeAttendanceList,
 	closeAllChildWindows,
 	unpinWindows,
 	setQuestionWindowSquare,
@@ -443,5 +472,5 @@ module.exports = {
 	_imageFloat,
 	_webFloat,
 	_randomizerFloat,
-	_optionsFloat,
+	_attendanceFloat,
 };

@@ -31,15 +31,15 @@ const WINDOWS = [
 		null,
 	],
 	[
-		"options-window.html",
-		"close-options-window",
-		"open-options-devtools",
-		null,
-	],
-	[
 		"randomizer-window.html",
 		"close-randomizer-window",
 		"open-randomizer-devtools",
+		null,
+	],
+	[
+		"attendance-window.html",
+		"close-attendance-window",
+		"open-attendance-devtools",
 		null,
 	],
 ];

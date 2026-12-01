@@ -65,7 +65,7 @@ test("a student's answer is logged by roster id, not by the name shown on screen
 	const reveal = /function revealAnswer\([\s\S]*?\n\}/.exec(MAIN_SRC)[0];
 	assert.match(
 		reveal,
-		/qw\.webContents\.send\("set-answered", resolved\)/,
+		/\.send\("set-answered", resolved\)/,
 		"the floating question window still gets the resolved name to display",
 	);
 	assert.match(

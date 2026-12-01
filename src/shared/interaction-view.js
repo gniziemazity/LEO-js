@@ -4,6 +4,7 @@
 	const ASKED_BY_LABEL = "Asked by";
 	const ANSWERED_LABEL = "Answered";
 	const TEACHER_ASKER = "teacher";
+	const MAX_STUDENT_ID = 9999;
 
 	function isQuestion(type) {
 		return type === "student-question";
@@ -40,6 +41,7 @@
 	function sortedStudentIndexes(students) {
 		return students
 			.map((_, idx) => idx)
+			.filter((idx) => students[idx] != null)
 			.sort((a, b) =>
 				String(students[a]).localeCompare(String(students[b]), undefined, {
 					sensitivity: "base",
@@ -47,10 +49,64 @@
 			);
 	}
 
-	function askerChoices(students, teacherName) {
+	function studentCount(students) {
+		return sortedStudentIndexes(students || []).length;
+	}
+
+	function isStudentId(n) {
+		return Number.isInteger(n) && n >= 1 && n <= MAX_STUDENT_ID;
+	}
+
+	function idsWhere(ids, keep) {
+		return Array.isArray(ids)
+			? [...new Set(ids.filter(keep))].sort((a, b) => a - b)
+			: [];
+	}
+
+	function parseStudentId(text) {
+		const s = String(text == null ? "" : text).trim();
+		if (!/^\d{1,4}$/.test(s)) return null;
+		const id = Number(s);
+		return isStudentId(id) ? id : null;
+	}
+
+	function rosterIds(ids, students) {
+		return idsWhere(ids, (id) => isStudentId(id) && students[id - 1] != null);
+	}
+
+	function presentIndexes(students, present) {
+		const order = sortedStudentIndexes(students);
+		if (!present) return order;
+		const ids = new Set(present);
+		return order.filter((idx) => ids.has(participantId(idx)));
+	}
+
+	function pollCounts(optionCount, answers) {
+		const counts = Array(optionCount).fill(0);
+		for (const [, idx] of answers) {
+			if (idx >= 0 && idx < optionCount) counts[idx]++;
+		}
+		return counts;
+	}
+
+	function pollLogEntry(question, options, answers, correct) {
+		const byLabel = Object.fromEntries(options.map((o) => [o.label, []]));
+		for (const [id, idx] of answers) byLabel[options[idx].label].push(id);
+		const entry = {
+			poll: question,
+			options: options.map((o) =>
+				o.text ? `${o.label} ${o.text}` : o.label,
+			),
+			answers: byLabel,
+		};
+		if (typeof correct === "boolean") entry.correct = correct;
+		return entry;
+	}
+
+	function askerChoices(students, teacherName, present = null) {
 		return [
 			{ value: TEACHER_ASKER, label: teacherName },
-			...sortedStudentIndexes(students).map((idx) => ({
+			...presentIndexes(students, present).map((idx) => ({
 				value: String(idx),
 				label: String(students[idx]),
 			})),
@@ -126,7 +182,16 @@
 		participantId,
 		answererId,
 		waitingName,
+		MAX_STUDENT_ID,
 		sortedStudentIndexes,
+		studentCount,
+		isStudentId,
+		idsWhere,
+		parseStudentId,
+		rosterIds,
+		presentIndexes,
+		pollCounts,
+		pollLogEntry,
 		askerChoices,
 		askerFromValue,
 		questionLogEntry,

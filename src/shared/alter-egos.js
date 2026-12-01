@@ -97,10 +97,12 @@ function shuffle(arr) {
 	return arr;
 }
 
-function assignAlterEgos(names) {
-	const pool = ALTER_EGO_POOL.slice();
-	for (let i = 1; i <= names.length - ALTER_EGO_POOL.length; i++) {
-		pool.push(`Alter_Ego_${i}`);
+function assignAlterEgos(names, taken = []) {
+	const used = new Set(taken);
+	const pool = ALTER_EGO_POOL.filter((alterEgo) => !used.has(alterEgo));
+	for (let i = 1; pool.length < names.length; i++) {
+		const extra = `Alter_Ego_${i}`;
+		if (!used.has(extra)) pool.push(extra);
 	}
 	shuffle(pool);
 	return names.map((name, i) => ({ name, alterEgo: pool[i] }));

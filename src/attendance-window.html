@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="UTF-8" />
+		<title>Attendance</title>
+		<link rel="stylesheet" href="./shared/styles.css" />
+	</head>
+	<body class="question-view attendance-view">
+		<div class="neon-frame">
+			<div class="attendance-title">Attendance</div>
+			<div class="attendance-names" id="attendanceNames"></div>
+		</div>
+
+		<script src="./shared/themes/theme-runtime.js"></script>
+		<script src="./shared/themes/dragonball.js"></script>
+		<script src="./shared/floating-window-page.js"></script>
+		<script>
+			const { ipcRenderer } = require("electron");
+
+			initFloatWindow({
+				close: "close-attendance-window",
+				devtools: "open-attendance-devtools",
+			});
+
+			ipcRenderer.invoke("get-settings").then((s) => {
+				if (!s) return;
+				const frame = document.querySelector(".neon-frame");
+				const white = getComputedStyle(frame).backgroundColor;
+				initBackground(s.floatingTheme, white, frame);
+			});
+
+			const MAX_FONT_PX = 44;
+			const MIN_FONT_PX = 12;
+
+			function fitNames() {
+				const list = document.getElementById("attendanceNames");
+				const entries = [...list.children];
+				for (let size = MAX_FONT_PX; ; size -= 2) {
+					list.style.fontSize = size + "px";
+					list.style.columnWidth = "auto";
+					const widest = Math.max(0, ...entries.map((e) => e.scrollWidth));
+					list.style.columnWidth = widest + 1 + "px";
+					const fits =
+						list.scrollHeight <= list.clientHeight + 1 &&
+						list.scrollWidth <= list.clientWidth + 1;
+					if (fits || size <= MIN_FONT_PX) return;
+				}
+			}
+
+			function showNames(names) {
+				const list = document.getElementById("attendanceNames");
+				list.innerHTML = "";
+				for (const name of names) {
+					const row = document.createElement("div");
+					row.className = "attendance-entry";
+					row.textContent = name;
+					list.appendChild(row);
+				}
+				fitNames();
+			}
+
+			ipcRenderer.on("set-attendance", (event, data) =>
+				showNames((data && data.names) || []),
+			);
+			window.addEventListener("resize", fitNames);
+		</script>
+	</body>
+</html>

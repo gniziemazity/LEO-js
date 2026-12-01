@@ -8,11 +8,51 @@ const crypto = require("crypto");
 const QRCode = require("qrcode");
 const EventEmitter = require("events");
 const plugin = require("./plugin");
+const InteractionView = require("../shared/interaction-view");
+
+const MAX_ID_LIST = 2000;
+const MAX_POLL_OPTIONS = 8;
+
+function shortText(v, max) {
+	return typeof v === "string" ? v.slice(0, max) : "";
+}
+
+function pollOptions(v) {
+	if (!Array.isArray(v)) return [];
+	return v.slice(0, MAX_POLL_OPTIONS).map((o) => ({
+		label: shortText(o && o.label, 20),
+		text: shortText(o && o.text, 200),
+	}));
+}
+
+function pollAnswers(v, optionCount) {
+	if (!Array.isArray(v)) return [];
+	const answers = new Map();
+	for (const pair of v.slice(0, MAX_ID_LIST)) {
+		if (!Array.isArray(pair)) continue;
+		const [id, idx] = pair;
+		if (
+			InteractionView.isStudentId(id) &&
+			Number.isInteger(idx) &&
+			idx >= 0 &&
+			idx < optionCount
+		)
+			answers.set(id, idx);
+	}
+	return [...answers].sort((a, b) => a[0] - b[0]);
+}
 
 function clampNum(v, max) {
 	const n = Number(v);
 	if (!Number.isFinite(n)) return 0;
 	return Math.max(-max, Math.min(max, n));
+}
+
+function idList(v) {
+	return InteractionView.idsWhere(
+		Array.isArray(v) ? v.slice(0, MAX_ID_LIST) : v,
+		InteractionView.isStudentId,
+	);
 }
 
 const EDIT_KEYS = ["copy", "cut", "paste", "undo", "enter", "save"];
@@ -44,7 +84,8 @@ const BARE_CLIENT_MESSAGES = [
 	"remote-key-press",
 	"dismiss-question",
 	"question-randomize",
-	"question-show-options",
+	"show-attendance",
+	"hide-attendance",
 ];
 
 const FORWARDED_CLIENT_FIELDS = {
@@ -84,6 +125,21 @@ const CLIENT_MESSAGE_SANITIZERS = {
 	"remote-edit-key": (d) => [
 		EDIT_KEYS.includes(d && d.action) ? d.action : "copy",
 	],
+	"set-present": (d) => [d.ids === null ? null : idList(d.ids)],
+	"poll-round": (d) => [
+		Number.isInteger(d.index) && d.index >= 0 && d.index < MAX_POLL_OPTIONS
+			? d.index
+			: null,
+	],
+	"poll-result": (d) => {
+		const options = pollOptions(d.options);
+		return [
+			shortText(d.question, 500),
+			options,
+			pollAnswers(d.answers, options.length),
+		];
+	},
+	"poll-closed": (d) => [!!d && d.correct === true],
 };
 
 const CLIENT_MESSAGE_TYPES = new Set([
@@ -126,6 +182,7 @@ class LEOBroadcastServer extends EventEmitter {
 			activeQuestionOptions: [],
 			activeQuestionShown: false,
 			students: [],
+			present: null,
 			timeRemaining: null,
 			activeGoTo: null,
 			activeSnippet: null,
@@ -332,11 +389,41 @@ class LEOBroadcastServer extends EventEmitter {
 	}
 
 	updateStudents(students) {
+		const before = this.currentState.students;
 		this.currentState.students = students || [];
 		this.broadcast({
 			type: "students",
 			data: { students: this.currentState.students },
 		});
+		this._keepPresentFor(before);
+	}
+
+	_keepPresentFor(before) {
+		const present = this.currentState.present;
+		if (!present) return;
+		const after = this.currentState.students;
+		const kept = present.filter((id) => after[id - 1] === before[id - 1]);
+		if (kept.length !== present.length) this.setPresent(kept);
+	}
+
+	setPresent(ids) {
+		const present =
+			ids == null
+				? []
+				: InteractionView.rosterIds(ids, this.currentState.students);
+		this.currentState.present = present.length ? present : null;
+		this.broadcast({
+			type: "present",
+			data: { present: this.currentState.present },
+		});
+		this.emit("present-changed", this.currentState.present);
+	}
+
+	addPresent(ids) {
+		const present = this.currentState.present;
+		if (!present) return;
+		const missing = ids.filter((id) => !present.includes(id));
+		if (missing.length) this.setPresent([...present, ...missing]);
 	}
 
 	broadcastQuestionStarted(question, students, bgColor, options) {
@@ -344,7 +431,11 @@ class LEOBroadcastServer extends EventEmitter {
 		this.currentState.activeQuestionBgColor = bgColor || null;
 		this.currentState.activeQuestionOptions = options || [];
 		this.currentState.activeQuestionShown = false;
-		if (students && students.length) this.currentState.students = students;
+		if (students && students.length) {
+			const before = this.currentState.students;
+			this.currentState.students = students;
+			this._keepPresentFor(before);
+		}
 		this.broadcast({
 			type: "question-started",
 			data: {
@@ -491,3 +582,4 @@ module.exports = LEOBroadcastServer;
 module.exports.CLIENT_MESSAGE_TYPES = CLIENT_MESSAGE_TYPES;
 module.exports.EDIT_KEYS = EDIT_KEYS;
 module.exports.clampNum = clampNum;
+module.exports.idList = idList;

@@ -9,6 +9,7 @@
 		<div class="neon-frame">
 			<div class="question-emoji" id="questionEmoji">❓</div>
 			<div class="question-text" id="questionText"></div>
+			<div class="question-options" id="questionOptions"></div>
 			<div class="dots" id="dots">
 				<div class="dot"></div>
 				<div class="dot"></div>
@@ -41,9 +42,10 @@
 
 			ipcRenderer.on(
 				"set-question",
-				(event, { question, bgColor, emoji, studentName }) => {
+				(event, { question, bgColor, emoji, studentName, options }) => {
 					document.getElementById("studentBanner").style.display = "";
 					document.getElementById("questionText").textContent = question;
+					showOptions(options);
 					document.getElementById("questionEmoji").textContent =
 						emoji || "❓";
 					document.getElementById("dots").style.display = "flex";
@@ -59,24 +61,74 @@
 				},
 			);
 
+			function showOptions(options) {
+				const list = document.getElementById("questionOptions");
+				list.innerHTML = "";
+				list.classList.remove("polling");
+				for (const option of options || []) {
+					const row = document.createElement("div");
+					row.className = "option-item";
+					const label = document.createElement("b");
+					label.className = "option-label";
+					label.textContent = option.label;
+					row.append(label, " " + (option.text || ""));
+					list.appendChild(row);
+				}
+			}
+
+			function optionRows() {
+				return document.querySelectorAll("#questionOptions .option-item");
+			}
+
+			ipcRenderer.on("set-poll-round", (event, index) => {
+				const asking = Number.isInteger(index) ? index : -1;
+				document
+					.getElementById("questionOptions")
+					.classList.toggle("polling", asking >= 0);
+				optionRows().forEach((row, i) => {
+					row.classList.remove("poll-row");
+					row.style.removeProperty("--share");
+					row.classList.toggle("asking", i === asking);
+				});
+			});
+
+			ipcRenderer.on("set-poll", (event, counts) => {
+				const total = counts.reduce((sum, n) => sum + n, 0);
+				document
+					.getElementById("questionOptions")
+					.classList.remove("polling");
+				optionRows().forEach((row, i) => {
+					const share = total ? (100 * (counts[i] || 0)) / total : 0;
+					row.classList.remove("asking");
+					row.classList.add("poll-row");
+					row.style.setProperty("--share", share + "%");
+				});
+			});
+
 			const AUTO_CLOSE_MS = 3000;
 			const FADE_MS = 600;
 
-			ipcRenderer.on("set-answered", (event, studentName) => {
+			function celebrateAndClose() {
 				document.getElementById("dots").style.display = "none";
-				const banner = document.getElementById("studentBanner");
-				banner.style.display = "";
-				banner.textContent = studentName
-					? `Answered by ${studentName}`
-					: "Answered";
-				banner.className = "student-banner visible";
 				playEffectSetting(answerEffect);
 				setTimeout(() => {
 					document.body.style.transition = `opacity ${FADE_MS}ms ease`;
 					document.body.style.opacity = "0";
 					setTimeout(() => window.close(), FADE_MS);
 				}, AUTO_CLOSE_MS);
+			}
+
+			ipcRenderer.on("set-answered", (event, studentName) => {
+				const banner = document.getElementById("studentBanner");
+				banner.style.display = "";
+				banner.textContent = studentName
+					? `Answered by ${studentName}`
+					: "Answered";
+				banner.className = "student-banner visible";
+				celebrateAndClose();
 			});
+
+			ipcRenderer.on("set-correct", () => celebrateAndClose());
 		</script>
 	</body>
 </html>

@@ -3,7 +3,9 @@ const path = require("path");
 const LessonManager = require("./lesson-manager");
 const { assignAlterEgos, ALTER_EGO_POOL } = require("../shared/alter-egos");
 const { readTextFileSync } = require("../shared/encoding");
+const { writeFileAtomicSync } = require("../shared/atomic-write");
 const { PLAN_EXT_RE, planName } = require("../shared/plan-name");
+const { parseStudentId } = require("../shared/interaction-view");
 
 const COURSE_META_FILE = ".leo-course";
 const STUDENTS_CSV = "students.csv";
@@ -189,16 +191,37 @@ class CourseManager {
 			}));
 	}
 
-	_parseStudentNames(csvText) {
+	_readRoster(csvText) {
 		const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-		if (!lines.length) return [];
+		if (!lines.length) return null;
 		const header = lines[0].split(";").map((h) => h.trim());
 		const nameIdx = header.indexOf("Student Name");
-		if (nameIdx === -1) return [];
-		return lines
-			.slice(1)
-			.map((line) => (line.split(";")[nameIdx] || "").trim())
-			.filter(Boolean);
+		if (nameIdx === -1) return null;
+		const idIdx = header.indexOf("Student ID");
+		const alterIdx = header.indexOf("Alter Ego");
+		const rows = [];
+		const seen = new Set();
+		for (const line of lines.slice(1)) {
+			const fields = line.split(";");
+			const name = (fields[nameIdx] || "").trim();
+			if (!name) continue;
+			const id =
+				idIdx === -1 ? rows.length + 1 : parseStudentId(fields[idIdx]);
+			if (id === null || seen.has(id)) continue;
+			seen.add(id);
+			const alterEgo =
+				alterIdx === -1 ? "" : (fields[alterIdx] || "").trim();
+			rows.push({ id, name, alterEgo, line });
+		}
+		return { headerLine: lines[0], header, idIdx, nameIdx, alterIdx, rows };
+	}
+
+	_parseStudentNames(csvText) {
+		const roster = this._readRoster(csvText);
+		if (!roster) return [];
+		const names = [];
+		for (const { id, name } of roster.rows) names[id - 1] = name;
+		return Array.from(names, (name) => name ?? null);
 	}
 
 	getStudentNames() {
@@ -212,26 +235,76 @@ class CourseManager {
 	}
 
 	readStudentsRaw() {
-		return this.getStudentNames().join("\n");
+		return this.getStudentNames()
+			.filter((name) => name != null)
+			.join("\n");
+	}
+
+	_existingRoster() {
+		const csvPath = this._studentsCsvPath();
+		const roster =
+			(fs.existsSync(csvPath) && this._readRoster(readTextFileSync(csvPath))) ||
+			this._readRoster(STUDENTS_HEADER);
+		if (roster.idIdx !== -1) return roster;
+		const shift = (idx) => (idx === -1 ? -1 : idx + 1);
+		return {
+			headerLine: "Student ID;" + roster.headerLine,
+			header: ["Student ID", ...roster.header],
+			idIdx: 0,
+			nameIdx: shift(roster.nameIdx),
+			alterIdx: shift(roster.alterIdx),
+			rows: roster.rows.map((row) => ({
+				...row,
+				line: `${row.id};${row.line}`,
+			})),
+		};
 	}
 
 	writeStudentsCsv(pastedText) {
-		const names = pastedText
+		const wanted = pastedText
 			.split(/\r?\n/)
 			.map((l) => l.trim())
-			.filter(Boolean)
+			.filter(Boolean);
+		const roster = this._existingRoster();
+
+		const unclaimed = new Map();
+		for (const name of wanted)
+			unclaimed.set(name, (unclaimed.get(name) || 0) + 1);
+		const kept = roster.rows.filter((row) => {
+			const left = unclaimed.get(row.name) || 0;
+			if (!left) return false;
+			unclaimed.set(row.name, left - 1);
+			return true;
+		});
+		const added = [...unclaimed]
+			.flatMap(([name, left]) => Array(left).fill(name))
 			.sort((a, b) => a.localeCompare(b));
 
-		const assigned = assignAlterEgos(names);
-		const rows = assigned.map((s, i) => `${i + 1};${s.name};;${s.alterEgo}`);
-		const csv = "﻿" + [STUDENTS_HEADER, ...rows].join("\r\n") + "\r\n";
-		fs.writeFileSync(this._studentsCsvPath(), csv, "utf8");
+		let nextId = Math.max(0, ...roster.rows.map((row) => row.id)) + 1;
+		const assigned = assignAlterEgos(
+			added,
+			kept.map((row) => row.alterEgo).filter(Boolean),
+		);
+		const fresh = assigned.map(({ name, alterEgo }) => {
+			const fields = roster.header.map(() => "");
+			fields[roster.idIdx] = String(nextId);
+			fields[roster.nameIdx] = name;
+			if (roster.alterIdx !== -1) fields[roster.alterIdx] = alterEgo;
+			return { id: nextId++, line: fields.join(";") };
+		});
+
+		const rows = [...kept, ...fresh].sort((a, b) => a.id - b.id);
+		const csv =
+			"﻿" +
+			[roster.headerLine, ...rows.map((row) => row.line)].join("\r\n") +
+			"\r\n";
+		writeFileAtomicSync(this._studentsCsvPath(), csv);
 		fs.writeFileSync(
 			path.join(this.rootPath, ALTER_EGO_FILE),
 			ALTER_EGO_POOL.join("\n") + "\n",
 			"utf8",
 		);
-		return { count: names.length };
+		return { count: rows.length };
 	}
 }
 

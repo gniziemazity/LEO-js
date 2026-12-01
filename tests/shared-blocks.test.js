@@ -68,6 +68,7 @@ test("remote.html loads the shared modules before the scripts that use them", ()
 			"remote/go-to-overlay.js",
 			"remote/snippet-overlay.js",
 		],
+		"question-options.js": ["remote/interaction-overlay.js"],
 	};
 
 	for (const [shared, users] of Object.entries(DEPENDENTS)) {

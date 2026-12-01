@@ -34,6 +34,7 @@ class LogManager {
 		this.journalPath = this.logFilePath + JOURNAL_EXT;
 		this.openJournal();
 		this.save();
+		if (this.onInitialized) this.onInitialized();
 	}
 
 	getLogPaths(lessonFilePath) {

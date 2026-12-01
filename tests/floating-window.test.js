@@ -4,6 +4,7 @@ const FloatingWindow = require("../src/main/floating-window");
 
 function makeFakeWin() {
 	const listeners = {};
+	const pageListeners = {};
 	const win = {
 		destroyed: false,
 		closeCalls: 0,
@@ -15,7 +16,9 @@ function makeFakeWin() {
 		show() {},
 		focus() {},
 		webContents: {
-			on() {},
+			on(ev, fn) {
+				(pageListeners[ev] = pageListeners[ev] || []).push(fn);
+			},
 			send(...args) {
 				win.sent.push(args);
 			},
@@ -26,6 +29,9 @@ function makeFakeWin() {
 		emitClosed() {
 			win.destroyed = true;
 			(listeners.closed || []).forEach((fn) => fn());
+		},
+		emitLoaded() {
+			(pageListeners["did-finish-load"] || []).forEach((fn) => fn());
 		},
 	};
 	return win;
@@ -51,6 +57,18 @@ function makeHarness({ onClosed } = {}) {
 	});
 	return { float, wins, events };
 }
+
+test("a window still loading is handed the newest payload, not the one it opened with", () => {
+	const { float, wins } = makeHarness();
+	float.showOrReuse({ names: [] }, {});
+	float.update({ names: ["Ana"] });
+	wins[0].emitLoaded();
+	assert.deepEqual(wins[0].sent.at(-1), ["set-payload", { names: ["Ana"] }]);
+
+	float.close({ force: true });
+	float.update({ names: ["Bo"] });
+	assert.equal(wins[0].sent.length, 2, "a closing window is not sent to");
+});
 
 test("close marks the window not alive before closed fires", () => {
 	const { float, wins } = makeHarness();
