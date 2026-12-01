@@ -991,7 +991,7 @@ class LessonRenderer {
 				: null;
 		const targetEl = UIManager.blockElement(blockIdx);
 
-		if (hasSelection) {
+		if (hasSelection && !this.isMultilineSnippet(blockIdx)) {
 			if (previousEl) {
 				previousEl.classList.remove("selected");
 				this.refreshIsland(previousSelectedIndex);

@@ -204,7 +204,11 @@ test("an opened snippet stays open after the selection moves on, until ▲ colla
 
 	closeTool().onClick();
 	assert.equal(state.renders, 1);
-	assert.equal(state.selected, 1, "collapsing one block leaves the selection alone");
+	assert.equal(
+		state.selected,
+		1,
+		"collapsing one block leaves the selection alone",
+	);
 	assert.equal(show(0).classList.contains("collapsed"), true);
 	assert.equal(closeTool(), null, "a collapsed snippet offers no ▲");
 
@@ -217,6 +221,37 @@ test("an opened snippet stays open after the selection moves on, until ▲ colla
 		"collapsing the selected snippet deselects it, or the selection would hold it open",
 	);
 	assert.equal(show(0).classList.contains("collapsed"), true);
+});
+
+test("a collapsed snippet opens on the first click, even with text selected elsewhere", () => {
+	const blocks = [{ ...NOTE }, { ...AUTHORED }];
+	const ui = {
+		selected: 0,
+		isActive: () => false,
+		isMultiSelected: () => false,
+		getSelectedBlockIndex() {
+			return this.selected;
+		},
+		selectBlock(i) {
+			this.selected = i;
+		},
+	};
+	const renderer = new LessonRenderer({ getAllBlocks: () => blocks }, ui, {});
+	const opened = [];
+	renderer._rerenderAndFocus = (i) => opened.push(i);
+	renderer._syncSidebar = () => {};
+	renderer.refreshIsland = () => {};
+	const elements = blocks.map(() => ({ ...fakeBlockDiv(), focus() {} }));
+	global.window = { getSelection: () => ({ toString: () => "a word" }) };
+	global.document = { querySelectorAll: () => elements };
+	try {
+		renderer.handleBlockClick({ clientX: 5, clientY: 5 }, blocks[1], 1);
+	} finally {
+		delete global.window;
+		delete global.document;
+	}
+	assert.equal(ui.selected, 1);
+	assert.deepEqual(opened, [1], "the snippet is re-rendered open");
 });
 
 test("an open snippet stays open through a move and an undo, and a copy starts closed", () => {
