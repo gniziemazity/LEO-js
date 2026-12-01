@@ -66,6 +66,62 @@ test("no accelerator configured means nothing is registered", () => {
 	h.manager.unregisterConfirmPopup();
 });
 
+function electronLike(settings) {
+	state.isActive = true;
+	const registered = new Map();
+	const id = (accel) => String(accel).toLowerCase();
+	const globalShortcut = {
+		register: (accel, cb) => {
+			if (registered.has(id(accel))) return false;
+			registered.set(id(accel), cb);
+			return true;
+		},
+		unregister: (accel) => registered.delete(id(accel)),
+		unregisterAll: () => registered.clear(),
+		isRegistered: (accel) => registered.has(id(accel)),
+	};
+	const HotkeyManager = loadModule("src/main/hotkey-manager.js", {
+		electron: { globalShortcut },
+	});
+	const manager = new HotkeyManager({ get: (key) => settings[key] });
+	return { manager, press: (accel) => registered.get(id(accel))?.() };
+}
+
+test("a snippet that needs pasting takes Ctrl+V, and lets it go with the popup", () => {
+	const h = electronLike({ "hotkeys.confirmPopup": "CommandOrControl+Enter" });
+	let pasted = 0;
+	h.manager.registerConfirmPopup(() => {}, () => pasted++);
+	h.press("Control+V");
+	assert.equal(pasted, 1);
+	h.manager.unregisterConfirmPopup();
+	h.press("Control+V");
+	assert.equal(pasted, 1, "the editor's own Ctrl+V comes back with the popup");
+
+	const mac = electronLike({ platform: "macos" });
+	mac.manager.registerConfirmPopup(() => {}, () => pasted++);
+	mac.press("Command+V");
+	assert.equal(pasted, 2, "on a Mac it is the editor's Cmd+V");
+});
+
+test("Ctrl+V outlives a Ctrl guard that was still held when the popup opened", () => {
+	const h = electronLike({
+		"hotkeys.confirmPopup": "CommandOrControl+Enter",
+		"hotkeys.typing": ["v", "s"],
+	});
+	let pasted = 0;
+	h.manager.guardChord("Control", "s")();
+	h.manager.registerConfirmPopup(() => {}, () => pasted++);
+	h.press("Control+V");
+	assert.equal(
+		pasted,
+		0,
+		"inside LEO's own Ctrl a V is a mashed letter, not the teacher's paste",
+	);
+	h.manager.disarmChordLayer("Control");
+	h.press("Control+V");
+	assert.equal(pasted, 1, "and the guard going away does not take the key with it");
+});
+
 test("while auto-typing is off the key is not taken, because no popup is on screen", () => {
 	const h = harness(
 		{ "hotkeys.confirmPopup": "CommandOrControl+Enter" },

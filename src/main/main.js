@@ -17,7 +17,10 @@ const {
 	interactionBgColor,
 	isTeacher,
 	isQuestion: isQuestionType,
+	presentIndexes,
+	pollCounts,
 } = require("../shared/interaction-view");
+const { parseQuestionOptions } = require("../shared/question-options");
 const state = require("./state");
 
 const {
@@ -34,6 +37,9 @@ const {
 	FLOATING_WINDOW_MIN_HEIGHT,
 	floatState,
 	openQuestionWindow,
+	openAttendanceList,
+	updateAttendanceList,
+	closeAttendanceList,
 	closeAllChildWindows,
 	unpinWindows,
 	setQuestionWindowSquare,
@@ -42,13 +48,14 @@ const {
 	_imageFloat,
 	_webFloat,
 	_randomizerFloat,
-	_optionsFloat,
+	_attendanceFloat,
 } = require("./floating-window-manager");
 const {
 	openSimulatorWindow,
 	setCourseMenuState,
 	refreshToolAvailability,
 	isLessonToolSender,
+	setSettingsManager,
 } = require("./lesson-tools");
 const { registerToolExport } = require("./tool-export");
 const { releaseHeldMouseButton } = require("./remote-input");
@@ -58,7 +65,7 @@ const {
 	confirmPopup,
 	confirmMedia,
 	dismissMedia,
-	confirmKeyFor,
+	armPopupKeys,
 	pasteAndConfirm,
 	armGoToName,
 	typeNameOnKey,
@@ -95,46 +102,80 @@ broadcastServer.on("client-step-forward", () => hotkeyManager.step(1));
 broadcastServer.on("client-jump-to", (stepIndex) => {
 	state.send("client-jump-to", stepIndex);
 });
+let randomizerPool = [];
 broadcastServer.on("client-question-randomize", () => {
 	if (!_questionFloat.isAlive()) return;
-	const names = broadcastServer.currentState.students || [];
+	const { students = [], present } = broadcastServer.currentState;
+	randomizerPool = presentIndexes(students, present);
+	if (!randomizerPool.length) return;
+	const names = randomizerPool.map((idx) => students[idx]);
 	const style = settingsManager.get("randomizerStyle") || "shuffle";
 	_randomizerFloat.showOrReuse(
 		{ names, style, bgColor: floatState.questionWindowBgColor },
 		{},
 	);
 });
-broadcastServer.on("client-question-show-options", () => {
+function presentNames() {
+	const { students = [], present } = broadcastServer.currentState;
+	if (!present) return [];
+	return presentIndexes(students, present).map((idx) => students[idx]);
+}
+broadcastServer.on("client-set-present", (ids) => {
+	broadcastServer.setPresent(ids);
+});
+broadcastServer.on("client-show-attendance", () =>
+	openAttendanceList(presentNames()),
+);
+broadcastServer.on("client-hide-attendance", () => closeAttendanceList());
+broadcastServer.on("present-changed", (present) => {
+	state.send("present-changed", present);
+	updateAttendanceList(presentNames());
+});
+broadcastServer.on("client-poll-round", (index) => {
+	_questionFloat.send("set-poll-round", index);
+});
+broadcastServer.on("client-poll-result", (question, options, answers) => {
+	if (options.length < 2) return;
+	const { students = [] } = broadcastServer.currentState;
+	const known = answers.filter(([id]) => students[id - 1] != null);
+	_questionFloat.send("set-poll", pollCounts(options.length, known));
+	broadcastServer.addPresent(known.map(([id]) => id));
+	const result = { question, options, answers: known };
+	if (_questionFloat.isAlive()) floatState.poll = result;
+	else state.send("poll-result", result);
+});
+broadcastServer.on("client-poll-closed", (correct) => {
 	if (!_questionFloat.isAlive()) return;
-	_optionsFloat.showOrReuse(
-		{
-			options: floatState.questionOptions,
-			bgColor: floatState.questionWindowBgColor,
-		},
-		{},
-	);
+	if (floatState.poll) floatState.poll.correct = correct;
+	if (floatState.questionWindowIsLesson) endQuestion();
+	if (!correct) {
+		_questionFloat.close({ force: true });
+		return;
+	}
+	floatState.celebrating = true;
+	state.send("poll-correct");
+	afterRandomizer(() => _questionFloat.send("set-correct"));
 });
 broadcastServer.on("client-interaction", (interactionType) => {
 	state.send("log-interaction", interactionType);
 });
 const ANSWER_FADE_MS = 300;
-function revealAnswer(studentName, onReveal) {
-	const resolved = resolveStudentName(studentName);
-	floatState.questionWindowStudentAnswered = resolved;
-	const reveal = () => {
-		if (onReveal) onReveal();
-		const qw = _questionFloat.activeWin;
-		if (qw) qw.webContents.send("set-answered", resolved);
-	};
-	const fadedRandomizer = _randomizerFloat.fadeOutAndClose(ANSWER_FADE_MS);
-	const fadedOptions = _optionsFloat.fadeOutAndClose(ANSWER_FADE_MS);
-	if (fadedRandomizer || fadedOptions) {
+function afterRandomizer(reveal) {
+	if (_randomizerFloat.fadeOutAndClose(ANSWER_FADE_MS)) {
 		setTimeout(() => {
 			if (_questionFloat.isAlive()) reveal();
 		}, ANSWER_FADE_MS);
 	} else {
 		reveal();
 	}
+}
+function revealAnswer(studentName, onReveal) {
+	const resolved = resolveStudentName(studentName);
+	floatState.questionWindowStudentAnswered = resolved;
+	afterRandomizer(() => {
+		if (onReveal) onReveal();
+		_questionFloat.send("set-answered", resolved);
+	});
 }
 broadcastServer.on("client-student-answered", (studentName) => {
 	endQuestion();
@@ -148,14 +189,18 @@ broadcastServer.on(
 		const isQuestion = isQuestionType(interactionType);
 		const teacherAsked = isQuestion && isTeacher(studentName);
 		const resolved = teacherAsked ? null : resolveStudentName(studentName);
-		const displayText = isQuestion
-			? questionText || "(no question text)"
-			: `Helping`;
+		const { text, options } = parseQuestionOptions(questionText);
+		const displayText = isQuestion ? text || "(no question text)" : `Helping`;
 		const emoji = isQuestion ? "❓" : "🤝";
 		const bgColor = teacherAsked
 			? settingsManager.get("colors.questionColor")
 			: interactionBgColor(interactionType);
-		openQuestionWindow(displayText, bgColor, { emoji, asker: resolved });
+		openQuestionWindow(
+			displayText,
+			bgColor,
+			{ emoji, asker: resolved },
+			isQuestion ? options : [],
+		);
 	},
 );
 broadcastServer.on(
@@ -171,7 +216,7 @@ broadcastServer.on(
 		floatState.questionWindowIsLesson = false;
 		const answered = answeredBy !== undefined && answeredBy !== null;
 		if (answered && _questionFloat.isAlive()) revealAnswer(answeredBy);
-		else _questionFloat.close({ force: true });
+		else if (!floatState.celebrating) _questionFloat.close({ force: true });
 		broadcastServer.broadcastQuestionEnded();
 		state.send("log-student-interaction", {
 			interactionType,
@@ -294,6 +339,11 @@ ipcMain.on("update-students", (event, students) => {
 	broadcastServer.updateStudents(students);
 });
 
+ipcMain.on("open-qr-cards", (event, file) => {
+	if (typeof file === "string" && path.basename(file) === "qr-cards.html")
+		shell.openPath(file);
+});
+
 ipcMain.on(
 	"enter-question-block",
 	(event, { question, options, students, bgColor }) => {
@@ -304,15 +354,14 @@ ipcMain.on(
 			bgColor,
 			options,
 		);
-		openQuestionWindow(question, bgColor);
-		floatState.questionOptions = options || [];
+		openQuestionWindow(question, bgColor, null, options);
 		armQuestionShow();
 	},
 );
 
-ipcMain.on("randomizer-done", (event, index) => {
-	const names = broadcastServer.currentState.students || [];
-	const name = names[index];
+ipcMain.on("randomizer-done", (event, pick) => {
+	const index = randomizerPool[pick];
+	const name = (broadcastServer.currentState.students || [])[index];
 	if (name != null) {
 		broadcastServer.broadcast({
 			type: "randomizer-result",
@@ -324,7 +373,12 @@ ipcMain.on("randomizer-done", (event, index) => {
 const FLOAT_WINDOWS = [
 	{ name: "question", float: _questionFloat },
 	{ name: "randomizer", float: _randomizerFloat, close: "force" },
-	{ name: "options", float: _optionsFloat, close: "force" },
+	{
+		name: "attendance",
+		float: _attendanceFloat,
+		close: "force",
+		ended: "attendance-closed",
+	},
 	{
 		name: "image",
 		float: _imageFloat,
@@ -352,6 +406,7 @@ for (const w of FLOAT_WINDOWS) {
 		ipcMain.on(`close-${w.name}-window`, () => {
 			w.float.close(w.close === "force" ? { force: true } : undefined);
 			if (w.popup) endPopup(w.name);
+			if (w.ended) broadcastServer.broadcast({ type: w.ended, data: {} });
 		});
 	}
 	if (w.forceClose) {
@@ -411,7 +466,6 @@ const DESK_ACTIONS = new Set([
 	"client-student-answered",
 	"client-dismiss-question",
 	"client-question-randomize",
-	"client-question-show-options",
 	"client-interaction",
 	"client-interaction-overlay-shown",
 	"client-interaction-overlay-closed",
@@ -611,6 +665,7 @@ registerToolExport({
 	BrowserWindow,
 	isToolSender: isLessonToolSender,
 });
+setSettingsManager(settingsManager);
 
 ipcMain.on("update-plan-data", (e, d) => broadcastServer.updateLessonData(d));
 ipcMain.on("update-cursor", (e, s) => broadcastServer.updateCursor(s));
@@ -664,9 +719,7 @@ function reapplySettings() {
 }
 
 function armConfirmKey() {
-	const type = openPopupType();
-	if (type) hotkeyManager.registerConfirmPopup(confirmKeyFor(type));
-	else rearmQuestionShow();
+	if (!armPopupKeys()) rearmQuestionShow();
 }
 
 function cleanup() {

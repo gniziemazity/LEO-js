@@ -1,5 +1,6 @@
 const { globalShortcut } = require("electron");
 const state = require("./state");
+const { isMacOS } = require("./platform");
 const { HOTKEY_SETTINGS } = require("../shared/settings-schema");
 
 const CHORD_GUARD_MS = 150;
@@ -44,6 +45,7 @@ class HotkeyManager {
 	constructor(settingsManager) {
 		this.settingsManager = settingsManager;
 		this.confirmPopupKey = null;
+		this.pasteKey = null;
 		this.remoteConnected = false;
 		this.chordLayers = new Map();
 	}
@@ -246,8 +248,9 @@ class HotkeyManager {
 		}
 	}
 
-	registerConfirmPopup(callback) {
+	registerConfirmPopup(callback, onPaste = null) {
 		if (!state.isActive) return;
+		if (onPaste) this.registerPasteKey(onPaste);
 		const accelerator = this.settingsManager.get("hotkeys.confirmPopup");
 		if (!accelerator) return;
 		this.confirmPopupKey = accelerator;
@@ -258,9 +261,36 @@ class HotkeyManager {
 	}
 
 	unregisterConfirmPopup() {
+		this.unregisterPasteKey();
 		if (!this.confirmPopupKey) return;
 		globalShortcut.unregister(this.confirmPopupKey);
 		this.confirmPopupKey = null;
+	}
+
+	registerPasteKey(callback) {
+		const accelerator = isMacOS(this.settingsManager)
+			? "Command+V"
+			: "Control+V";
+		const modifiers = guardedChordModifiers(accelerator);
+		const layer = modifiers && this.chordLayers.get(modifiers);
+		const guard = layer && layer.guards.get("v");
+		if (guard) {
+			layer.guards.delete("v");
+			globalShortcut.unregister(guard);
+		}
+		this.pasteKey = accelerator;
+		if (globalShortcut.isRegistered(accelerator)) return;
+		const registered = globalShortcut.register(accelerator, () => {
+			if (modifiers && this.chordLayers.has(modifiers)) return;
+			callback();
+		});
+		if (!registered) console.warn(`[LEO] hotkey unavailable: ${accelerator}`);
+	}
+
+	unregisterPasteKey() {
+		if (!this.pasteKey) return;
+		globalShortcut.unregister(this.pasteKey);
+		this.pasteKey = null;
 	}
 
 	unregisterEscape() {
@@ -275,6 +305,7 @@ class HotkeyManager {
 
 	unregisterAll() {
 		globalShortcut.unregisterAll();
+		this.pasteKey = null;
 		this.chordLayers.forEach((layer) => clearTimeout(layer.timer));
 		this.chordLayers.clear();
 	}

@@ -65,7 +65,22 @@ function enterPopup(type, payload) {
 	state.pause("popup");
 	if (popup.onEnter) popup.onEnter(payload);
 	popup.started(payload);
-	hotkeyManager.registerConfirmPopup(confirmKeyFor(type));
+	armPopupKeys();
+}
+
+function armPopupKeys() {
+	if (!openPopup) return false;
+	hotkeyManager.registerConfirmPopup(
+		confirmKeyFor(openPopup),
+		requiresPaste() ? () => pasteAndConfirm() : null,
+	);
+	return true;
+}
+
+function requiresPaste() {
+	return (
+		openPopup === "snippet" && !!openPayload && openPayload.paste !== false
+	);
 }
 
 function confirmKeyFor(type) {
@@ -135,6 +150,7 @@ async function pasteSnippet() {
 async function pasteAndConfirm() {
 	const payload = openPayload;
 	if (openPopup !== "snippet") return;
+	hotkeyManager.unregisterPasteKey();
 	await pasteSnippet();
 	await sleep(PASTE_SETTLE_MS);
 	if (openPopup === "snippet" && openPayload === payload) {
@@ -254,7 +270,7 @@ module.exports = {
 	confirmPopup,
 	confirmMedia,
 	dismissMedia,
-	confirmKeyFor,
+	armPopupKeys,
 	pasteAndConfirm,
 	armGoToName,
 	hasPendingName,

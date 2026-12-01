@@ -14,7 +14,7 @@ const {
 	waitingTitle,
 	participantId,
 	waitingName,
-	sortedStudentIndexes,
+	presentIndexes,
 	askerChoices,
 	askerFromValue,
 	fillAskerRow,
@@ -27,15 +27,19 @@ class DeskPopup {
 		this.el = null;
 		this.type = null;
 		this.students = [];
+		this.present = null;
 		this.teacherName = "Teacher";
 		this.confirmKey = "";
-		this.options = null;
 		this.interaction = null;
 		this.goToBody = null;
 	}
 
 	setStudents(students) {
 		this.students = Array.isArray(students) ? students : [];
+	}
+
+	setPresent(present) {
+		this.present = Array.isArray(present) ? present : null;
 	}
 
 	setTeacherName(name) {
@@ -120,7 +124,7 @@ class DeskPopup {
 		el,
 		students,
 		makeOnClick,
-		indexes = sortedStudentIndexes(students),
+		indexes = presentIndexes(students, this.present),
 	) {
 		const grid = document.createElement("div");
 		grid.className = "desk-popup-grid";
@@ -187,8 +191,8 @@ class DeskPopup {
 			const hint = document.createElement("div");
 			hint.className = "desk-popup-hint";
 			hint.textContent = this.confirmKey
-				? `(to paste: Ctrl/⌘+V in your editor, or ${this.confirmKey} to paste and carry on)`
-				: "(to paste: Ctrl/⌘+V in your editor)";
+				? `(Ctrl/⌘+V in your editor, or ${this.confirmKey}, pastes it and carries on)`
+				: "(Ctrl/⌘+V in your editor pastes it and carries on)";
 			el.appendChild(hint);
 		}
 		this._button(this._actions(el), "OK", () =>
@@ -222,9 +226,8 @@ class DeskPopup {
 		);
 	}
 
-	showQuestion({ question, options, students, bgColor }) {
+	showQuestion({ question, students, bgColor }) {
 		const el = this._open("question", bgColor);
-		this.options = options && options.length ? options : null;
 		const list = students && students.length ? students : null;
 		this._title(el, question || "");
 
@@ -240,13 +243,6 @@ class DeskPopup {
 					actions,
 					"🎲",
 					() => this._send("client-question-randomize"),
-					"desk-popup-btn desk-popup-icon",
-				);
-			if (this.options)
-				this._button(
-					actions,
-					"🔤",
-					() => this._send("client-question-show-options"),
 					"desk-popup-btn desk-popup-icon",
 				);
 		};
@@ -297,7 +293,7 @@ class DeskPopup {
 		if (isQuestion(interactionType)) {
 			const asker = this._askerRow(
 				el,
-				askerChoices(this.students, this.teacherName),
+				askerChoices(this.students, this.teacherName, this.present),
 				(picked) => (el.style.background = this._askerBg(picked)),
 			);
 			el.style.background = this._askerBg(askerFromValue(asker.value));

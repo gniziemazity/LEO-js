@@ -12,6 +12,7 @@ function harness(settings = {}, { oneStep = false } = {}) {
 	const events = [];
 	let clip = "";
 	let confirmKey = null;
+	let pasteKey = null;
 	const popups = loadModule("src/main/popups.js", {
 		electron: {
 			clipboard: {
@@ -37,8 +38,18 @@ function harness(settings = {}, { oneStep = false } = {}) {
 				},
 			),
 			hotkeyManager: {
-				registerConfirmPopup: (cb) => (confirmKey = cb),
-				unregisterConfirmPopup: () => (confirmKey = null),
+				registerConfirmPopup: (cb, onPaste) => {
+					confirmKey = cb;
+					pasteKey = onPaste;
+				},
+				unregisterConfirmPopup: () => {
+					confirmKey = null;
+					pasteKey = null;
+				},
+				unregisterPasteKey: () => {
+					if (pasteKey) events.push(["paste-key-released"]);
+					pasteKey = null;
+				},
 				releaseAutoTypingHotkeysFor: (ch) => {
 					events.push(["released", ch]);
 					return [];
@@ -62,6 +73,7 @@ function harness(settings = {}, { oneStep = false } = {}) {
 		popups,
 		events,
 		press: () => confirmKey(),
+		pasteKey: () => pasteKey,
 		sends: () => events.filter((e) => e[0] === "send").map((e) => e[1]),
 		keys: () => events.filter((e) => e[0] === "keys"),
 	};
@@ -79,6 +91,35 @@ test("Ctrl+Enter on a snippet with Paste pastes it, then carries on", async () =
 	);
 	assert.deepEqual(h.sends(), ["snippet-confirmed"]);
 	assert.equal(h.popups.openPopupType(), null);
+});
+
+test("Ctrl+V on a snippet with Paste pastes it once and carries on", async () => {
+	const h = harness();
+	h.popups.enterPopup("snippet", { text: "let a;", paste: true });
+	await h.pasteKey()();
+
+	assert.deepEqual(
+		h.events
+			.filter((e) => e[0] === "paste-key-released" || e[0] === "keys")
+			.map((e) => e[0]),
+		["paste-key-released", "keys"],
+		"LEO's own Ctrl+V would be swallowed by the key it is answering",
+	);
+	assert.deepEqual(h.keys(), [["keys", ["Ctrl", "V"], "let a;"]]);
+	assert.deepEqual(h.sends(), ["snippet-confirmed"]);
+	assert.equal(h.pasteKey(), null);
+});
+
+test("Ctrl+V is left to the editor unless a snippet needs pasting", () => {
+	for (const [type, payload] of [
+		["snippet", { text: "let a;", paste: false }],
+		["go-to", { mode: "main", target: "MAIN" }],
+		["note", {}],
+	]) {
+		const h = harness();
+		h.popups.enterPopup(type, payload);
+		assert.equal(h.pasteKey(), null, type);
+	}
 });
 
 test("the paste settles before the clipboard is handed back", async () => {

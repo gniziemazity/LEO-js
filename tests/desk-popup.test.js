@@ -199,18 +199,18 @@ test("the snippet hint names the key that pastes and carries on", () => {
 		popup.el.children.find((c) => c.className === "desk-popup-hint")
 			.textContent;
 	popup.showSnippet({ text: "x", colored: null });
-	assert.equal(hint(), "(to paste: Ctrl/⌘+V in your editor)");
+	assert.equal(hint(), "(Ctrl/⌘+V in your editor pastes it and carries on)");
 
 	popup.setConfirmKey("CommandOrControl+Enter");
 	popup.showSnippet({ text: "x", colored: null });
 	assert.equal(
 		hint(),
-		"(to paste: Ctrl/⌘+V in your editor, or Ctrl/⌘+Enter to paste and carry on)",
+		"(Ctrl/⌘+V in your editor, or Ctrl/⌘+Enter, pastes it and carries on)",
 	);
 
 	popup.setConfirmKey("Alt+P");
 	popup.showSnippet({ text: "x", colored: null });
-	assert.match(hint(), /or Alt\+P to paste/, "a rebound key is the one named");
+	assert.match(hint(), /or Alt\+P, pastes/, "a rebound key is the one named");
 });
 
 test("the question card reveals the students only after Show", () => {
@@ -255,26 +255,6 @@ test("dismissing a question closes the card and tells the host", () => {
 	byLabel(popup, "✕").click();
 	assert.deepEqual(sent, [["client-dismiss-question"]]);
 	assert.equal(popup.isOpen(), false);
-});
-
-test("the options button only exists when the question has options", () => {
-	const withOptions = build();
-	withOptions.popup.showQuestion({
-		question: "q",
-		options: ["a", "b"],
-		students: ["Ada"],
-	});
-	byLabel(withOptions.popup, "Show").click();
-	assert.ok(byLabel(withOptions.popup, "🔤"));
-
-	const without = build();
-	without.popup.showQuestion({
-		question: "q",
-		options: [],
-		students: ["Ada"],
-	});
-	byLabel(without.popup, "Show").click();
-	assert.equal(byLabel(without.popup, "🔤"), undefined);
 });
 
 test("an interaction with no students is logged without a card", () => {
@@ -675,4 +655,25 @@ test("the teacher answering a planned question is id 0", () => {
 	popup.showQuestion({ question: "q", options: null, students: ["Ada"] });
 	byLabel(popup, "Teacher").click();
 	assert.deepEqual(sent.at(-1), ["client-student-answered", 0]);
+});
+
+test("the desk card offers only present students, and keeps their roster ids", () => {
+	const { popup, sent } = build();
+	popup.setStudents(["Zoe", "Ada", null, "Mo"]);
+	popup.setPresent([1, 4]);
+	popup.showQuestion({
+		question: "q",
+		options: null,
+		students: ["Zoe", "Ada", null, "Mo"],
+	});
+	assert.deepEqual(studentButtons(popup), ["Mo", "Zoe", "Teacher"]);
+	byLabel(popup, "Mo").click();
+	assert.deepEqual(sent.at(-1), ["client-student-answered", 4]);
+
+	popup.showInteraction("student-question");
+	assert.deepEqual(askerOptions(popup), ["Teacher", "Mo", "Zoe"]);
+
+	popup.setPresent(null);
+	popup.showInteraction("providing-help");
+	assert.deepEqual(studentButtons(popup), ["Ada", "Mo", "Zoe"]);
 });
