@@ -1,4 +1,4 @@
-# LEO: Auto-typing Tool for Teaching Coding
+# LEO: Live Coding Assistant
 
 **LEO** is a teaching assistant designed for live coding demonstrations, programming tutorials, and technical presentations. It allows teachers to prepare lessons in advance and auto-type them smoothly during presentations, ensuring stress-free demonstrations while maintaining the authentic feel of live coding.
 
