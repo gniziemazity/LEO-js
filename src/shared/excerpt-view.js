@@ -95,7 +95,8 @@
 			.flat()
 			.concat(caret === null ? [] : [caret])
 			.sort((a, b) => a - b);
-		let caretDone = !(caret >= lineStart && caret <= lineEnd);
+		let caretDone =
+			caret === null || !(caret >= lineStart && caret <= lineEnd);
 		for (const piece of piecesAt(segs, lineStart, cuts)) {
 			if (!caretDone && piece.at >= caret) {
 				row.appendChild(makeCaretSpan());

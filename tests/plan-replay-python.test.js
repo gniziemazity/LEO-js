@@ -4,7 +4,10 @@ global.window = {};
 
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { extractGoToExcerpt } = require("../src/renderer/plan-replay");
+const {
+	extractGoToExcerpt,
+	replayPlan,
+} = require("../src/renderer/plan-replay");
 const { HL_COLORS } = require("../lesson_tools/shared/simulator-highlight");
 
 const PY_PLAN = [
@@ -39,4 +42,18 @@ test("a python go-to preview is highlighted as python, not html", () => {
 		row.some((s) => s.text === "# one" && s.color === HL_COLORS.hl_comment),
 		"a # comment is only a comment to the python profile",
 	);
+});
+
+test("python: Enter between brackets typed as a pair indents the body and puts the closer on its own line", () => {
+	const typed = (text) =>
+		replayPlan([
+			{ type: "go-to", target: "graph.py" },
+			{ type: "code", text },
+		]).editors["graph.py"].text;
+	assert.equal(
+		typed("graph = {}←↩'A': ['B'],↩'B': []"),
+		"graph = {\n\t'A': ['B'],\n\t'B': []\n}",
+	);
+	assert.equal(typed("print()←↩x"), "print(\n\tx\n)");
+	assert.equal(typed("graph = {↩'A': 1"), "graph = {\n\t'A': 1");
 });

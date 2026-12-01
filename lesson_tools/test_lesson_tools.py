@@ -1513,6 +1513,15 @@ class TestExpandEventsParity(unittest.TestCase):
         {"move": "3", "timestamp": 90},
         {"jump_to": "3", "timestamp": 100},
         {"move_to": "MAIN", "timestamp": 110},
+        {"note": "Explain the loop", "note_kind": "note", "timestamp": 115},
+        {"note": "Predict the output?", "note_kind": "question", "timestamp": 120},
+        {"note": "Go to Dev Tools: run it", "note_kind": "go-to", "timestamp": 130},
+        {"move_to": "DEV", "timestamp": 130},
+        {"note": "No kind given", "timestamp": 140},
+        {"note": "A null kind", "note_kind": None, "timestamp": 141},
+        {"note": "https://visualgo.net/en/sorting", "note_kind": "web", "pin": True, "timestamp": 145},
+        {"note": "flex.webp", "note_kind": "image", "timestamp": 146},
+        {"move_to": "MAIN", "timestamp": 150},
         {"move_to": "7", "timestamp": 900000},
         {"char": "d", "timestamp": 900010},
     ]
@@ -1845,6 +1854,52 @@ class TestSelectionDelete(unittest.TestCase):
                       f'{res.stderr}')
         self.assertEqual(res.stdout, py_text)
         self.assertEqual(py_text, 'c')
+
+
+class TestPythonBracketIndent(unittest.TestCase):
+    SCRIPT = "graph = {}←↩'A': [1]"
+    EXPECTED = "graph = {\n\t'A': [1]\n}"
+
+    def _typed(self, script: str):
+        from utils.lv_editor import HeadlessEditor
+        ed = HeadlessEditor(file_ext='.py')
+        for ch in script:
+            ed.handle_char(ch)
+        return ed
+
+    def test_enter_between_brackets_indents_the_body(self):
+        self.assertEqual(self._typed(self.SCRIPT).get_text(), self.EXPECTED)
+
+    def test_enter_after_an_open_bracket_indents(self):
+        self.assertEqual(self._typed('items = [↩1').get_text(),
+                         'items = [\n\t1')
+
+    def test_colon_still_indents(self):
+        self.assertEqual(self._typed('def f():↩return 1').get_text(),
+                         'def f():\n\treturn 1')
+
+    @unittest.skipUnless(_REPLAY_READY,
+                         'node executable or _replay_runner.js not available')
+    def test_js_python_parity(self):
+        from utils.lv_editor import reconstruct_html_headless
+        events = [{'char': c, 'timestamp': i}
+                  for i, c in enumerate(self.SCRIPT)]
+        py_text = reconstruct_html_headless(events, 'lesson.py')
+        with tempfile.TemporaryDirectory() as d:
+            log_path = Path(d) / 'log.json'
+            log_path.write_text(
+                json.dumps({'events': events, 'lessonFile': 'lesson.py'}),
+                encoding='utf-8',
+            )
+            res = subprocess.run(
+                [_NODE_BIN, str(_REPLAY_RUNNER), str(log_path)],
+                capture_output=True, text=True, encoding='utf-8',
+            )
+        if res.returncode != 0:
+            self.fail(f'JS replay runner failed (rc={res.returncode}):\n'
+                      f'{res.stderr}')
+        self.assertEqual(res.stdout, py_text)
+        self.assertEqual(py_text, self.EXPECTED)
 
 
 class TestNameRedaction(unittest.TestCase):

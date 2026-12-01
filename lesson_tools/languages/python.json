@@ -78,8 +78,8 @@
 	"identifierRe": "[A-Za-z_][A-Za-z0-9_]*",
 	"numberRe": "\\d+\\.?\\d*",
 	"indent": {
-		"increaseAfter": ":\\s*(#.*)?$",
-		"decreaseOnLine": "^\\s*(elif|else|except|finally)\\b",
+		"increaseAfter": ":\\s*(#.*)?$|[{(\\[]\\s*$",
+		"decreaseOnLine": "^\\s*(elif|else|except|finally)\\b|^\\s*[})\\]]",
 		"decreaseAfter": "^\\s*(break|continue|pass|raise|return)\\b"
 	}
 }

@@ -196,6 +196,15 @@ class TestPythonProfile(unittest.TestCase):
         self.assertFalse(should_decrease_on_line(prof, "x = 1"))
         self.assertFalse(should_decrease_on_line(prof, "elselif"))
 
+    def test_python_brackets_open_and_close_like_vscode(self):
+        prof = get_profile(".py")
+        self.assertTrue(should_increase_after(prof, "graph = {"))
+        self.assertTrue(should_increase_after(prof, "items = [  "))
+        self.assertTrue(should_increase_after(prof, "print("))
+        self.assertFalse(should_increase_after(prof, "graph = {}"))
+        self.assertTrue(should_decrease_on_line(prof, "}"))
+        self.assertTrue(should_decrease_on_line(prof, "  ])"))
+
     def test_python_decrease_after(self):
         from languages import should_decrease_after
         prof = get_profile(".py")

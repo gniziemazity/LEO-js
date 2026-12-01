@@ -227,6 +227,18 @@ test("a block that types nothing marks nothing", () => {
 	assert.deepEqual(marked(code), ["let a = 1;", "let b = 2;"]);
 });
 
+test("a snippet is marked without a caret, so nothing pulls the view to line 1", () => {
+	const blocks = [...PLAN, { type: "comment", text: "📋 let c = 3;" }];
+	const { sim, code } = panel(blocks, () => ({ index: 4, caret: null }));
+	sim.setVisible(true);
+	assert.deepEqual(
+		marked(code),
+		["let a = 1;", "let b = 2;[let c = 3;]"],
+		"with no caret, `null >= 0` used to draw one at the start of the file, " +
+			"and revealing it scrolled the panel to the top",
+	);
+});
+
 test("a caret that did not move re-renders nothing", () => {
 	const { sim, code } = panel(PLAN, () => ({ index: 3, caret: 4 }));
 	sim.setVisible(true);
