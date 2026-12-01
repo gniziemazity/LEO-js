@@ -176,9 +176,10 @@ class UIManager {
 		return el;
 	}
 
-	createBlockOption({ label, checked, disabled, onChange }) {
+	createBlockOption({ label, title, checked, disabled, onChange }) {
 		const wrap = document.createElement("label");
 		wrap.className = "block-opt-check";
+		if (title) wrap.title = title;
 		const input = document.createElement("input");
 		input.type = "checkbox";
 		input.checked = checked;
@@ -209,17 +210,31 @@ class UIManager {
 		return btn;
 	}
 
-	attachBlockIsland(blockDiv, { option, tools, className } = {}) {
-		if (!option && (!tools || !tools.length)) return null;
+	attachBlockIsland(blockDiv, { options, tools, className } = {}) {
+		if (!(options && options.length) && !(tools && tools.length)) return null;
 		if (blockDiv.contentEditable === "true" && !blockDiv.firstChild) {
 			blockDiv.appendChild(document.createElement("br"));
 		}
 		const island = document.createElement("div");
 		island.className = className ? `block-opt ${className}` : "block-opt";
 		UIManager.sealIsland(island);
-		if (option) island.appendChild(this.createBlockOption(option));
+		for (const option of options || []) {
+			island.appendChild(this.createBlockOption(option));
+		}
+		let stack = null;
 		for (const tool of tools || []) {
-			island.appendChild(this.createBlockTool(tool));
+			const btn = this.createBlockTool(tool);
+			if (!tool.stacked) {
+				stack = null;
+				island.appendChild(btn);
+				continue;
+			}
+			if (!stack) {
+				stack = document.createElement("span");
+				stack.className = "block-tool-stack block-tool-hover";
+				island.appendChild(stack);
+			}
+			stack.appendChild(btn);
 		}
 		const last = blockDiv.lastChild;
 		if (last && last.nodeName === "BR") blockDiv.insertBefore(island, last);
@@ -241,6 +256,23 @@ class UIManager {
 		blockDiv.classList.add("has-type");
 		blockDiv.insertBefore(btn, blockDiv.firstChild);
 		return btn;
+	}
+
+	attachCollapseButton(blockDiv, { glyph, title, onClick }) {
+		const chip = document.createElement("span");
+		chip.className = "block-collapse";
+		chip.title = title;
+		const btn = document.createElement("button");
+		btn.type = "button";
+		btn.className = "block-tool";
+		btn.textContent = glyph;
+		chip.appendChild(btn);
+		UIManager.sealIsland(chip);
+		chip.addEventListener("click", () => onClick(chip));
+		const picker = blockDiv.querySelector(":scope > .block-type");
+		blockDiv.classList.add("has-collapse");
+		blockDiv.insertBefore(chip, picker ? picker.nextSibling : blockDiv.firstChild);
+		return chip;
 	}
 
 	populateSpecialKeys(keys, onKeyClick) {
@@ -270,6 +302,33 @@ class UIManager {
 	static blockIndexOf(el) {
 		const index = [...document.querySelectorAll(".block")].indexOf(el);
 		return index < 0 ? null : index;
+	}
+
+	static nearSeam(block, y) {
+		const { top, height } = block.getBoundingClientRect();
+		return y < top + height / 2 ? "above" : "below";
+	}
+
+	static trackNearSeam(doc = document) {
+		const pointer = { x: 0, y: 0 };
+		const mark = (target) => {
+			const block = target && target.closest && target.closest(".block");
+			if (!block) return;
+			const seam = UIManager.nearSeam(block, pointer.y);
+			if (block.dataset.nearSeam !== seam) block.dataset.nearSeam = seam;
+		};
+		const onPointer = (e) => {
+			pointer.x = e.clientX;
+			pointer.y = e.clientY;
+			mark(e.target);
+		};
+		doc.addEventListener("mousemove", onPointer);
+		doc.addEventListener("mouseover", onPointer);
+		doc.addEventListener(
+			"scroll",
+			() => mark(doc.elementFromPoint(pointer.x, pointer.y)),
+			{ capture: true, passive: true },
+		);
 	}
 
 	static caretAtTextEnd(el) {

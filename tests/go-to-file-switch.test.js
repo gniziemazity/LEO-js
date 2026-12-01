@@ -35,6 +35,8 @@ function goToStep(target, excerpt) {
 	};
 }
 
+const moves = (logged) => logged.filter((e) => e.note == null);
+
 function cursorManagerOn(step) {
 	const ipc = fakeIpcRenderer({ invoke: async () => ({}) });
 	const CursorManager = loadModule("src/renderer/cursor-manager.js", {
@@ -57,7 +59,7 @@ test("the keylog opens the file before it jumps to the anchor", () => {
 	cm.updateCursor();
 
 	assert.deepEqual(
-		logged,
+		moves(logged),
 		[{ move_to: "other.js" }, { move_to: "⚓3⚓" }],
 		"the file switch must be logged first, or replay jumps inside the wrong file",
 	);
@@ -70,7 +72,7 @@ test("an anchor in the current file logs one move_to, as before", () => {
 	const { cm, logged } = cursorManagerOn(goToStep("⚓3⚓", excerpt));
 	cm.updateCursor();
 
-	assert.deepEqual(logged, [{ move_to: "⚓3⚓" }]);
+	assert.deepEqual(moves(logged), [{ move_to: "⚓3⚓" }]);
 });
 
 test("replay expands the pair into a file switch and then a jump", () => {
@@ -78,7 +80,9 @@ test("replay expands the pair into a file switch and then a jump", () => {
 	const events = buildArtificialLogEvents([goToStep("⚓3⚓", excerpt)]);
 
 	assert.deepEqual(
-		expandEvents(events).map((m) => [m[0], m[1]]),
+		expandEvents(events)
+			.filter((m) => m[0] !== "note")
+			.map((m) => [m[0], m[1]]),
 		[
 			["switch_file", "other.js"],
 			["move_anchor", "⚓3⚓"],
@@ -90,7 +94,7 @@ test("replay expands the pair into a file switch and then a jump", () => {
 test("a go-to with no excerpt at all still logs its target", () => {
 	const { cm, logged } = cursorManagerOn(goToStep("MAIN", null));
 	cm.updateCursor();
-	assert.deepEqual(logged, [{ move_to: "MAIN" }]);
+	assert.deepEqual(moves(logged), [{ move_to: "MAIN" }]);
 });
 
 function showAnchor(ctx, switchTo) {

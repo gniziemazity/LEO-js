@@ -20,7 +20,7 @@ function elem(name, childNodes, dataset) {
 }
 
 test("readCodeText skips the option island", () => {
-	const island = elem("LABEL", [textNode("Show Paste")], {
+	const island = elem("LABEL", [textNode("Require Paste")], {
 		blockOpt: "1",
 	});
 	const block = elem("DIV", [textNode("📋 this.ctx.beginPath();"), island]);

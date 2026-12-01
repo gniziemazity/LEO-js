@@ -81,6 +81,10 @@
 		return s;
 	}
 
+	function blockArgument(text) {
+		return stripBlockPrefix(text).trim().split(/\s+/)[0];
+	}
+
 	function splitPinToken(text) {
 		const s = String(text == null ? "" : text);
 		const body = stripBlockPrefix(s);
@@ -130,6 +134,8 @@
 				background-color: ${c.selectedBlockColor};
 				border-left-color: ${c.selectedBorder};
 			}
+			.go-to-block.selected .go-to-note,
+			.go-to-block.multi-selected .go-to-note { background: ${c.selectedBlockColor}; }
 			.char.cursor { background: ${c.cursor}; }
 			.anchor-token.cursor { background: ${c.cursor}; }
 			.type-option[data-value="note"] { background: ${c.noteColor}; }
@@ -177,6 +183,7 @@
 		blockTypeOf,
 		hasBlockControls,
 		stripBlockPrefix,
+		blockArgument,
 		isMultilineSnippet,
 		collapsedLabel,
 		startingCodeLabel,

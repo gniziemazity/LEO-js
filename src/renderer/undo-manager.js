@@ -1,3 +1,13 @@
+const BLOCK_ID = Symbol("blockId");
+let nextBlockId = 1;
+
+function blockId(block) {
+	if (!block[BLOCK_ID]) {
+		Object.defineProperty(block, BLOCK_ID, { value: nextBlockId++ });
+	}
+	return block[BLOCK_ID];
+}
+
 function cloneBlock(block) {
 	if (block === null || typeof block !== "object") return block;
 	const copy = {};
@@ -8,6 +18,7 @@ function cloneBlock(block) {
 				? JSON.parse(JSON.stringify(value))
 				: value;
 	}
+	Object.defineProperty(copy, BLOCK_ID, { value: blockId(block) });
 	return copy;
 }
 
@@ -81,3 +92,4 @@ class UndoManager {
 }
 
 module.exports = UndoManager;
+module.exports.blockId = blockId;

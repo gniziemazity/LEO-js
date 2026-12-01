@@ -300,11 +300,9 @@ function chipsFor(lm, ui, blockIdx) {
 					calls.push([name, ...args]),
 		},
 	);
-	const tools = renderer._blockTools(lm.data[blockIdx], blockIdx, false);
-	const up = renderer
-		._addRow(lm.data[blockIdx], blockIdx, false, "above")
-		.at(-1);
-	return { tools, up, calls };
+	const chip = renderer._blockTools(lm.data[blockIdx], blockIdx, false);
+	const find = (glyph) => chip.find((t) => t.glyph === glyph);
+	return { tools: [find("⧉"), find("🗑️")], up: find("▲"), calls };
 }
 
 test("a chip on a selected block acts on the whole selection", () => {

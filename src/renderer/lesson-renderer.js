@@ -30,6 +30,7 @@ const {
 	isOpen: isDropdownOpen,
 } = require("./go-to-dropdown");
 const { addChoices, typeChoices, typeGlyph } = require("./block-types");
+const { blockId } = require("./undo-manager");
 
 const EDIT_BURST_IDLE_MS = 1000;
 
@@ -49,6 +50,7 @@ class LessonRenderer {
 		this.lastEditedBlockIndex = null;
 		this.lastEditTime = 0;
 		this.expandedStartFiles = new Set();
+		this.openSnippets = new Set();
 		this.startCollapsed = true;
 		this._goToExcerpts = new Map();
 		this.onRendered = null;
@@ -66,6 +68,25 @@ class LessonRenderer {
 			this.expandedStartFiles.delete(blockIdx);
 		} else {
 			this.expandedStartFiles.add(blockIdx);
+		}
+		this.render();
+	}
+
+	_isSnippetOpen(block, blockIdx) {
+		if (!isMultilineSnippet(block.text)) return false;
+		if (block.fromStart) return this.expandedStartFiles.has(blockIdx);
+		return (
+			this.uiManager.getSelectedBlockIndex() === blockIdx ||
+			this.openSnippets.has(blockId(block))
+		);
+	}
+
+	collapseSnippet(blockIdx) {
+		const block = this.lessonManager.getAllBlocks()[blockIdx];
+		if (!block) return;
+		this.openSnippets.delete(blockId(block));
+		if (this.uiManager.getSelectedBlockIndex() === blockIdx) {
+			this.uiManager.deselectBlock();
 		}
 		this.render();
 	}
@@ -119,6 +140,7 @@ class LessonRenderer {
 	resetView() {
 		this.endEditBurst();
 		this.expandedStartFiles.clear();
+		this.openSnippets.clear();
 		this.startCollapsed = true;
 		if (this.uiManager.getSelectedBlockIndex() !== null) {
 			this.uiManager.deselectBlock();
@@ -211,13 +233,25 @@ class LessonRenderer {
 		return !!block && isMultilineSnippet(block.text);
 	}
 
-	_blockOption({ label, checked, disabled, blockIdx, key, byDefault }) {
+	_blockOption({
+		label,
+		title,
+		checked,
+		disabled,
+		blockIdx,
+		key,
+		byDefault,
+		onChanged,
+	}) {
 		return {
 			label,
+			title,
 			checked,
 			disabled,
-			onChange: (on) =>
-				this.lessonManager.updateBlockOption(blockIdx, key, on, byDefault),
+			onChange: (on) => {
+				this.lessonManager.updateBlockOption(blockIdx, key, on, byDefault);
+				if (onChanged) onChanged();
+			},
 		};
 	}
 
@@ -250,6 +284,12 @@ class LessonRenderer {
 			blockDiv,
 			this._typePicker(block, blockIdx, isAutoTypingActive),
 		);
+		if (isAutoTypingActive || !this._isSnippetOpen(block, blockIdx)) return;
+		this.uiManager.attachCollapseButton(blockDiv, {
+			glyph: "▲",
+			title: "Collapse",
+			onClick: () => this.collapseSnippet(blockIdx),
+		});
 	}
 
 	_addTools(after, where) {
@@ -294,24 +334,23 @@ class LessonRenderer {
 
 	_addRow(block, blockIdx, isAutoTypingActive, where) {
 		if (isAutoTypingActive || !hasBlockControls(block)) return [];
-		const above = where === "above";
-		const delta = above ? -1 : 1;
-		const after = above ? blockIdx - 1 : blockIdx;
-		const targets = this._targetsFor(blockIdx);
-		return [
-			...this._addTools(after, where),
-			this._pasteTool(after, where),
-			{
-				glyph: above ? "▲" : "▼",
-				title: `Move ${this._targetsLabel(targets)} ${
-					above ? "up (Ctrl+Shift+Up)" : "down (Ctrl+Shift+Down)"
-				}`,
-				className: "block-tool-hover",
-				disabled: !this.lessonManager.canMoveBlocks(targets, delta),
-				onClick: () =>
-					this.blockEditor && this.blockEditor.moveBlocks(targets, delta),
-			},
-		];
+		const after = where === "above" ? blockIdx - 1 : blockIdx;
+		return [...this._addTools(after, where), this._pasteTool(after, where)];
+	}
+
+	_moveTool(targets, delta) {
+		const up = delta < 0;
+		return {
+			glyph: up ? "▲" : "▼",
+			title: `Move ${this._targetsLabel(targets)} ${
+				up ? "up (Ctrl+Shift+Up)" : "down (Ctrl+Shift+Down)"
+			}`,
+			className: `block-tool-hover ${up ? "block-tool-up" : "block-tool-down"}`,
+			stacked: true,
+			disabled: !this.lessonManager.canMoveBlocks(targets, delta),
+			onClick: () =>
+				this.blockEditor && this.blockEditor.moveBlocks(targets, delta),
+		};
 	}
 
 	_blockTools(block, blockIdx, isAutoTypingActive) {
@@ -327,20 +366,23 @@ class LessonRenderer {
 				onClick: () =>
 					this.blockEditor && this.blockEditor.copyBlocks(targets),
 			},
+			this._moveTool(targets, -1),
 			{
 				glyph: "🗑️",
 				title: `Delete ${label} (Ctrl+D)`,
 				className: "block-tool-remove block-tool-hover",
+				stacked: true,
 				disabled: !this.lessonManager.canRemoveBlocks(targets),
 				onClick: () =>
 					this.blockEditor && this.blockEditor.removeBlocks(targets),
 			},
+			this._moveTool(targets, 1),
 		];
 	}
 
-	_optionFor(block, blockIdx, isAutoTypingActive) {
-		if (block.fromStart) return null;
-		const option = (label, checked, key, byDefault) =>
+	_optionsFor(block, blockIdx, isAutoTypingActive) {
+		if (block.fromStart) return [];
+		const option = (label, checked, key, byDefault, more = {}) =>
 			this._blockOption({
 				label,
 				checked,
@@ -348,20 +390,34 @@ class LessonRenderer {
 				blockIdx,
 				key,
 				byDefault,
+				...more,
 			});
 		if (block.type === "comment") {
 			const type = getBlockType(block.text);
 			if (type === "snippet") {
-				return option("Show Paste", block.paste !== false, "paste", true);
+				const pause = block.pause !== false;
+				const pauseOption = option("Pause", pause, "pause", true, {
+					title: "Stop here with the snippet popup. Unticked, auto-typing passes the block and only logs it, so the lesson can be reconstructed",
+					onChanged: () => this.refreshIsland(blockIdx),
+				});
+				if (!pause) return [pauseOption];
+				return [
+					option("Require Paste", block.paste !== false, "paste", true, {
+						title: "Put the code on the clipboard, and finish the popup with Paste instead of OK",
+					}),
+					pauseOption,
+				];
 			}
 			if (type === "image" || type === "web") {
-				return option("Pin window", block.pin === true, "pin", false);
+				return [option("Pin window", block.pin === true, "pin", false)];
 			}
 		}
 		if (block.type === "go-to" && this._createsFile(block, blockIdx)) {
-			return option("Type name", block.typeName !== false, "typeName", true);
+			return [
+				option("Type name", block.typeName !== false, "typeName", true),
+			];
 		}
-		return null;
+		return [];
 	}
 
 	_createsFile(block, blockIdx) {
@@ -377,7 +433,7 @@ class LessonRenderer {
 			className: "block-opt-above",
 		});
 		const island = this.uiManager.attachBlockIsland(blockDiv, {
-			option: this._optionFor(block, blockIdx, isAutoTypingActive),
+			options: this._optionsFor(block, blockIdx, isAutoTypingActive),
 			tools: this._blockTools(block, blockIdx, isAutoTypingActive),
 		});
 		this.uiManager.attachBlockIsland(blockDiv, {
@@ -517,7 +573,9 @@ class LessonRenderer {
 		}
 		if (
 			el.querySelector(":scope > .block-opt-below") &&
-			el.querySelector(":scope > .block-type")
+			el.querySelector(":scope > .block-type") &&
+			(!el.classList.contains("has-collapse") ||
+				el.querySelector(":scope > .block-collapse"))
 		)
 			return;
 		this.refreshIsland(blockIdx);
@@ -529,9 +587,10 @@ class LessonRenderer {
 		const block = this.lessonManager.getAllBlocks()[blockIdx];
 		if (!el || !block) return;
 		for (const old of el.querySelectorAll(
-			":scope > .block-opt, :scope > .block-type",
+			":scope > .block-opt, :scope > .block-type, :scope > .block-collapse",
 		))
 			old.remove();
+		el.classList.remove("has-collapse");
 		this._attachIsland(el, block, blockIdx, this.uiManager.isActive());
 	}
 
@@ -551,14 +610,10 @@ class LessonRenderer {
 		} = ctx;
 		const type = getBlockType(block.text);
 
-		const selectedBlockIndex = this.uiManager.getSelectedBlockIndex();
 		const isMultilineInsert = isMultilineSnippet(block.text);
 		const isExpanded =
-			isMultilineInsert &&
-			!isAutoTypingActive &&
-			(block.fromStart
-				? this.expandedStartFiles.has(blockIdx)
-				: selectedBlockIndex === blockIdx);
+			!isAutoTypingActive && this._isSnippetOpen(block, blockIdx);
+		if (isExpanded && !block.fromStart) this.openSnippets.add(blockId(block));
 
 		const shown = hasBlockControls(block)
 			? stripBlockPrefix(block.text)
@@ -606,6 +661,7 @@ class LessonRenderer {
 			fromStart: !!block.fromStart,
 			text: block.text,
 			paste: block.paste !== false,
+			pause: type !== "snippet" || block.pause !== false,
 			pin: block.pin === true,
 			element: blockDiv,
 			blockIndex: blockIdx,
@@ -718,6 +774,7 @@ class LessonRenderer {
 		note.addEventListener("mousedown", (e) => e.stopPropagation());
 		note.addEventListener("click", (e) => e.stopPropagation());
 		note.addEventListener("keydown", (e) => e.stopPropagation());
+		note.addEventListener("focus", () => this._selectForNote(blockIdx, note));
 		note.addEventListener("input", () => {
 			this.lessonManager.updateGoToNote(blockIdx, note.value);
 		});
@@ -860,6 +917,39 @@ class LessonRenderer {
 				this.uiManager.focusBlock(blockIdx, clickX, clickY);
 			}
 		}, 0);
+	}
+
+	_selectForNote(blockIdx, note) {
+		const ui = this.uiManager;
+		const previous = ui.getSelectedBlockIndex();
+		if (previous === blockIdx && !ui.isMultiSelected()) return;
+		const previousEl =
+			previous !== null ? UIManager.blockElement(previous) : null;
+		const rerender =
+			ui.isMultiSelected() ||
+			(!!previousEl &&
+				((previousEl.classList.contains("code-block") &&
+					previousEl.contentEditable === "true") ||
+					this.isMultilineSnippet(previous)));
+		ui.selectBlock(blockIdx);
+		this._syncSidebar();
+		if (rerender) {
+			const caret = note.selectionStart;
+			this.render();
+			const again =
+				UIManager.blockElement(blockIdx)?.querySelector(".go-to-note");
+			if (again) {
+				again.focus();
+				again.setSelectionRange(caret, caret);
+			}
+			return;
+		}
+		if (previousEl) {
+			previousEl.classList.remove("selected");
+			this.refreshIsland(previous);
+		}
+		UIManager.blockElement(blockIdx)?.classList.add("selected");
+		this.refreshIsland(blockIdx);
 	}
 
 	_extendSelection(e, blockIdx) {

@@ -376,7 +376,7 @@ test("start steps are skipped by the cursor, and logged as it passes", () => {
 		"the cursor lands on the first real block",
 	);
 	assert.deepEqual(
-		logged,
+		logged.filter((e) => e.note == null),
 		[{ move_to: "a.js" }, { code_insert: "const x = 1;⚓0⚓" }],
 		"the starting state, anchors included, still reaches the log",
 	);
@@ -396,5 +396,9 @@ test("passing a start step twice does not log it twice", () => {
 	cm.jumpTo(0);
 	cm.updateCursor();
 
-	assert.equal(logged.length, 1, "logged once, not on every pass");
+	assert.equal(
+		logged.filter((e) => e.note == null).length,
+		1,
+		"logged once, not on every pass",
+	);
 });

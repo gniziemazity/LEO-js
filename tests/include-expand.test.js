@@ -57,9 +57,10 @@ function makeRenderer({ blocks, selected = null, autoTyping = false }) {
 			setSidebarEnabled: (enabled) => calls.sidebar.push(enabled),
 			setStartCollapsed: (c) => calls.startCollapsed.push(c),
 			attachTypePicker: () => {},
+			attachCollapseButton: () => {},
 			attachBlockIsland: (el, island) => {
 				calls.islands.push(island);
-				if (island.option) calls.appended.push(island.option);
+				calls.appended.push(...(island.options || []));
 			},
 		},
 		{},
@@ -152,6 +153,107 @@ test("an authored paste still expands by selection, not by the include set", () 
 	const div = renderBlock(open.renderer, blocks, 0);
 	assert.equal(div.classList.contains("collapsed"), false);
 	assert.equal(div.contentEditable, true);
+});
+
+function selectableRenderer(lm) {
+	const state = { selected: null, renders: 0, collapse: null };
+	const renderer = new LessonRenderer(
+		{
+			getAllBlocks: () => lm.data,
+			canMoveBlocks: () => true,
+			canRemoveBlocks: () => true,
+		},
+		{
+			isActive: () => false,
+			getSelectedBlockIndex: () => state.selected,
+			deselectBlock: () => (state.selected = null),
+			attachTypePicker: () => {},
+			attachCollapseButton: (el, btn) => (state.collapse = btn),
+			attachBlockIsland: (el, island) => {
+				assert.equal(
+					(island.tools || []).some((t) => t.title === "Collapse"),
+					false,
+					"collapse sits beside the type picker, not in the hover chip",
+				);
+			},
+		},
+		{},
+	);
+	renderer.render = () => state.renders++;
+	const show = (i) => {
+		state.collapse = null;
+		return renderBlock(renderer, lm.data, i);
+	};
+	const closeTool = () => state.collapse;
+	return { renderer, state, show, closeTool };
+}
+
+const NOTE = { type: "comment", text: "a note" };
+
+test("an opened snippet stays open after the selection moves on, until ▲ collapses it", () => {
+	const lm = { data: [{ ...AUTHORED }, { ...NOTE }] };
+	const { state, show, closeTool } = selectableRenderer(lm);
+
+	state.selected = 0;
+	assert.equal(show(0).classList.contains("collapsed"), false);
+	state.selected = 1;
+	const stillOpen = show(0);
+	assert.equal(stillOpen.classList.contains("collapsed"), false);
+	assert.equal(stillOpen.contentEditable, true);
+	assert.equal(closeTool().title, "Collapse");
+
+	closeTool().onClick();
+	assert.equal(state.renders, 1);
+	assert.equal(state.selected, 1, "collapsing one block leaves the selection alone");
+	assert.equal(show(0).classList.contains("collapsed"), true);
+	assert.equal(closeTool(), null, "a collapsed snippet offers no ▲");
+
+	state.selected = 0;
+	show(0);
+	closeTool().onClick();
+	assert.equal(
+		state.selected,
+		null,
+		"collapsing the selected snippet deselects it, or the selection would hold it open",
+	);
+	assert.equal(show(0).classList.contains("collapsed"), true);
+});
+
+test("an open snippet stays open through a move and an undo, and a copy starts closed", () => {
+	const UndoManager = require("../src/renderer/undo-manager");
+	const lm = {
+		data: [{ ...AUTHORED }, { ...NOTE }],
+		getAllBlocks() {
+			return this.data;
+		},
+		markAsChanged() {},
+	};
+	const undo = new UndoManager(lm);
+	const { state, show, closeTool } = selectableRenderer(lm);
+
+	state.selected = 0;
+	show(0);
+	state.selected = null;
+
+	undo.saveState("move");
+	lm.data.reverse();
+	assert.equal(show(1).classList.contains("collapsed"), false, "moved");
+	undo.undo();
+	assert.equal(show(0).classList.contains("collapsed"), false, "undone");
+
+	lm.data.push(JSON.parse(JSON.stringify(lm.data[0])));
+	assert.equal(show(2).classList.contains("collapsed"), true, "copied");
+
+	undo.saveState("edit");
+	lm.data[1].text = "an edited note";
+	show(0);
+	closeTool().onClick();
+	undo.undo();
+	assert.equal(
+		show(0).classList.contains("collapsed"),
+		true,
+		"undoing an edit does not reopen a snippet closed after it",
+	);
 });
 
 test("a click while auto-typing neither expands nor selects", () => {
@@ -250,7 +352,9 @@ test("the ▾ on the left of an open start file is what folds it", () => {
 	renderer.toggleStartFile(0);
 	renderBlock(renderer, blocks, 0);
 	assert.equal(
-		calls.islands.some((i) => (i.tools || []).some((t) => t.glyph === "▴")),
+		calls.islands.some((i) =>
+			(i.tools || []).some((t) => t.title === "Collapse"),
+		),
 		false,
 		"no fold chip in the top-right corner any more",
 	);

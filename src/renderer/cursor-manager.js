@@ -1,6 +1,10 @@
 const { ipcRenderer } = require("electron");
-const { getBlockType, stripBlockPrefix } = require("../shared/blocks");
-const { stepToLogEvents } = require("./log-event-builder");
+const {
+	getBlockType,
+	stripBlockPrefix,
+	blockArgument,
+} = require("../shared/blocks");
+const { stepToLogEvents, stepToNoteEvent } = require("./log-event-builder");
 const { classifyGoToTarget } = require("../shared/go-to-target");
 const { buildColoredLines } = require("./plan-replay");
 const { stripAnchors } = require("../shared/code-text");
@@ -70,6 +74,9 @@ const BLOCK_ENTRIES = {
 };
 
 const PLAIN_BLOCK = { clear: TRANSIENT_TYPES };
+
+const unpaused = (step) => step.pause === false;
+const passesSilently = (step) => !!step && (step.fromStart || unpaused(step));
 
 class CursorManager {
 	constructor(uiManager, logManager) {
@@ -149,12 +156,14 @@ class CursorManager {
 		return b;
 	}
 
-	_arriveAt(type, globalIndex, opensWindow) {
+	_arriveAt(type, step, opensWindow) {
 		const b = this._block(type);
-		if (b.at === globalIndex) return false;
-		b.at = globalIndex;
+		if (b.at === step.globalIndex) return false;
+		b.at = step.globalIndex;
 		if (opensWindow) b.open = true;
 		if (SUPPORT_BLOCKS[type].pausesAutoTyping) b.waiting = true;
+		const note = stepToNoteEvent(step);
+		if (note) this.logManager.addEntry(note);
 		return true;
 	}
 
@@ -192,12 +201,12 @@ class CursorManager {
 	_enterNoteBlock(step) {
 		const text = stripBlockPrefix(String(step.text || "")).trim();
 		if (!text) return;
-		if (!this._arriveAt("note", step.globalIndex, true)) return;
+		if (!this._arriveAt("note", step, true)) return;
 		if (this.onEnterNoteBlock) this.onEnterNoteBlock({ text });
 	}
 
 	_enterQuestionBlock(step) {
-		if (!this._arriveAt("question", step.globalIndex, true)) return;
+		if (!this._arriveAt("question", step, true)) return;
 		const question = stripBlockPrefix(step.text);
 		const timestamp = Date.now();
 		if (this.onEnterQuestionBlock)
@@ -205,12 +214,10 @@ class CursorManager {
 	}
 
 	_enterImageBlock(step) {
-		if (!this._arriveAt("image", step.globalIndex, true)) return;
-		const spec = stripBlockPrefix(String(step.text || "").trim());
-		if (spec) {
-			const imageName = spec.trim().split(/\s+/)[0];
-			if (this.onImageBlock) this.onImageBlock(imageName, !!step.pin);
-		}
+		if (!this._arriveAt("image", step, true)) return;
+		const imageName = blockArgument(step.text);
+		if (imageName && this.onImageBlock)
+			this.onImageBlock(imageName, !!step.pin);
 	}
 
 	markImageWindowOpen() {
@@ -220,15 +227,13 @@ class CursorManager {
 	}
 
 	_enterWebBlock(step) {
-		if (!this._arriveAt("web", step.globalIndex, true)) return;
-		const url = stripBlockPrefix(String(step.text || ""))
-			.trim()
-			.split(/\s+/)[0];
-		if (this.onWebBlock) this.onWebBlock(url, !!step.pin);
+		if (!this._arriveAt("web", step, true)) return;
+		const url = blockArgument(step.text);
+		if (url && this.onWebBlock) this.onWebBlock(url, !!step.pin);
 	}
 
 	_enterGoToBlock(step) {
-		if (!this._arriveAt("go-to", step.globalIndex, true)) return;
+		if (!this._arriveAt("go-to", step, true)) return;
 		for (const e of stepToLogEvents(step)) this.logManager.addEntry(e);
 		if (this.onEnterGoToBlock) {
 			const { mode, target } = classifyGoToTarget(step.target);
@@ -243,9 +248,9 @@ class CursorManager {
 	}
 
 	_enterSnippetBlock(step) {
-		if (!this._arriveAt("snippet", step.globalIndex, true)) return;
+		if (!this._arriveAt("snippet", step, true)) return;
+		for (const e of stepToLogEvents(step)) this.logManager.addEntry(e);
 		const text = stripBlockPrefix(step.text);
-		this.logManager.addEntry({ code_insert: text });
 		if (this.onEnterSnippetBlock) {
 			const pasted = stripAnchors(text);
 			this.onEnterSnippetBlock({
@@ -327,10 +332,10 @@ class CursorManager {
 		this._scrollIntoView(step.element);
 	}
 
-	_skipStartSteps() {
+	_passSilentSteps() {
 		while (this.currentStepIndex < this.executionSteps.length) {
 			const step = this.executionSteps[this.currentStepIndex];
-			if (!step || !step.fromStart) return;
+			if (!passesSilently(step)) return;
 			step.element.classList.add("consumed");
 			if (!step._logged) {
 				step._logged = true;
@@ -380,7 +385,7 @@ class CursorManager {
 
 	updateCursor() {
 		this._clearCursorMarks();
-		this._skipStartSteps();
+		this._passSilentSteps();
 
 		if (this.currentStepIndex < this.executionSteps.length) {
 			const step = this.executionSteps[this.currentStepIndex];
@@ -401,7 +406,7 @@ class CursorManager {
 	}
 
 	advanceCursor() {
-		this._skipStartSteps();
+		this._passSilentSteps();
 		if (this.currentStepIndex >= this.executionSteps.length) {
 			ipcRenderer.send("input-complete");
 			return;
@@ -484,6 +489,7 @@ class CursorManager {
 			}
 			if (step.type === "block")
 				step.element.classList.remove("active-block", "consumed");
+			if (unpaused(step)) step._logged = false;
 			if (i < index) step.element.classList.add("consumed");
 		});
 
@@ -491,9 +497,17 @@ class CursorManager {
 	}
 
 	_stepOne(delta) {
-		const to = this.currentStepIndex + delta;
+		let to = this.currentStepIndex + delta;
 		this._forgetBlockPositions();
 
+		if (delta < 0) {
+			while (to > 0 && passesSilently(this.executionSteps[to])) {
+				const passed = this.executionSteps[to];
+				passed.element.classList.remove("consumed");
+				if (unpaused(passed)) passed._logged = false;
+				to--;
+			}
+		}
 		const moved =
 			delta > 0
 				? this.executionSteps[this.currentStepIndex]
@@ -503,7 +517,8 @@ class CursorManager {
 				moved.element.classList.add("consumed");
 			} else {
 				moved.element.classList.remove("consumed");
-				if (moved.type === "anchor") moved._logged = false;
+				if (moved.type === "anchor" || unpaused(moved))
+					moved._logged = false;
 			}
 		}
 

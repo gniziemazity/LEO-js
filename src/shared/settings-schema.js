@@ -15,7 +15,7 @@ const COLOR_SETTINGS = [
 	},
 	{ key: "cursor", domId: "cursorColor", value: "#e74c3c" },
 	{ key: "selectedBorder", domId: "selectedBorderColor", value: "#3498db" },
-	{ key: "textColor", domId: "textColor", value: "#333333" },
+	{ key: "textColor", domId: "textColor", value: "#000000" },
 ];
 
 const HOTKEY_SETTINGS = [

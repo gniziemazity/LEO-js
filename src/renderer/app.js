@@ -17,10 +17,14 @@ const GoToPreview = require("./go-to-preview");
 const DeskPopup = require("./desk-popup");
 const SimPanel = require("./sim-panel");
 const { buildArtificialLogEvents } = require("./log-event-builder");
-const { parseQuestionOptions } = require("./question-options");
+const { parseQuestionOptions } = require("../shared/question-options");
 const { COLOR_SETTINGS, defaultsFrom } = require("../shared/settings-schema");
 const { addChoices } = require("./block-types");
-const { questionLogEntry, isQuestion } = require("../shared/interaction-view");
+const {
+	questionLogEntry,
+	pollLogEntry,
+	isQuestion,
+} = require("../shared/interaction-view");
 const { hasBlockControls } = require("../shared/blocks");
 const path = require("path");
 const fs = require("fs");
@@ -173,6 +177,11 @@ fileOperations.onStudentsLoaded = (students) => {
 	ipcRenderer.send("update-students", students);
 };
 
+let presentStudents = null;
+logManager.onInitialized = () => {
+	if (presentStudents) logManager.addEntry({ attendance: presentStudents });
+};
+
 fileOperations.onLessonLoaded = () => courseUI.refresh();
 
 let _fireworksSoundUrl = null;
@@ -197,6 +206,7 @@ function playFireworksSound() {
 
 window.addEventListener("DOMContentLoaded", () => {
 	uiManager.cacheElements();
+	UIManager.trackNearSeam();
 	goToPreview.attach(uiManager.getElement("lessonContainer"));
 	simPanel.attach(
 		document.getElementById("sim-panel"),
@@ -280,6 +290,20 @@ function setupGlobalIpcListeners() {
 	ipcRenderer.on("save-course", () => courseUI.saveCourse());
 	ipcRenderer.on("close-course", () => courseUI.closeCourse());
 	ipcRenderer.on("add-students", () => courseUI.showStudents());
+	ipcRenderer.on("print-qr-cards", () => courseUI.printQrCards());
+	ipcRenderer.on("present-changed", (e, present) => {
+		presentStudents = present;
+		deskPopup.setPresent(present);
+		logManager.addEntry({ attendance: present });
+	});
+	ipcRenderer.on("poll-result", (e, poll) => {
+		const { question, options, answers, correct } = poll;
+		logManager.addEntry(pollLogEntry(question, options, answers, correct));
+	});
+	ipcRenderer.on("poll-correct", () => {
+		deskPopup.closeIf("question");
+		playFireworksSound();
+	});
 	ipcRenderer.on("open-plan-file", (e, filePath) =>
 		fileOperations.loadFilePath(filePath),
 	);

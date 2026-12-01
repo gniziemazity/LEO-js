@@ -421,8 +421,10 @@ function renderIsland(
 
 const glyphs = (island) => island.tools.map((t) => t.glyph);
 const ADDS = ["+⌨", "+💬", "+❓", "+🖼️", "+🌐", "+📋", "+➡️"];
-const ABOVE = [...ADDS, "📥", "▲"];
-const BELOW = [...ADDS, "📥", "▼"];
+const ABOVE = [...ADDS, "📥"];
+const BELOW = [...ADDS, "📥"];
+const CHIP = ["⧉", "▲", "🗑️", "▼"];
+const tool = (island, glyph) => island.tools.find((t) => t.glyph === glyph);
 const rowGlyphs = (island) => [
 	island.above.map((t) => t.glyph),
 	island.below.map((t) => t.glyph),
@@ -437,7 +439,12 @@ test("a support block carries up, down and delete, and its symbol is the type pi
 		],
 		2,
 	);
-	assert.deepEqual(glyphs(island), ["⧉", "🗑️"]);
+	assert.deepEqual(glyphs(island), CHIP);
+	assert.deepEqual(
+		island.tools.map((t) => !!t.stacked),
+		[false, true, true, true],
+		"up, delete and down are one column, so both arrows show at once",
+	);
 	assert.equal(
 		island.picker.glyph,
 		"❓",
@@ -446,8 +453,7 @@ test("a support block carries up, down and delete, and its symbol is the type pi
 	assert.deepEqual(
 		rowGlyphs(island),
 		[ABOVE, BELOW],
-		"adding above and moving up ride the top seam, their opposites the " +
-			"bottom one, and delete sits between them",
+		"adding above rides the top seam, adding below the bottom one",
 	);
 	assert.equal(
 		island.tools.some((t) => t.disabled),
@@ -457,7 +463,7 @@ test("a support block carries up, down and delete, and its symbol is the type pi
 
 test("a code block carries the same tools; format lives in the sidebar", () => {
 	const island = renderIsland([{ type: "code", text: "x" }], 1);
-	assert.deepEqual(glyphs(island), ["⧉", "🗑️"]);
+	assert.deepEqual(glyphs(island), CHIP);
 	assert.equal(
 		island.picker.glyph,
 		"⌨",
@@ -466,11 +472,11 @@ test("a code block carries the same tools; format lives in the sidebar", () => {
 	assert.deepEqual(rowGlyphs(island), [ABOVE, BELOW]);
 });
 
-test("copy and delete only appear on hover; the symbol is always there", () => {
+test("copy, move and delete only appear on hover; the symbol is always there", () => {
 	const island = renderIsland([{ type: "comment", text: "a" }], 1);
 	assert.deepEqual(
 		island.tools.map((t) => /\bblock-tool-hover\b/.test(t.className)),
-		[true, true],
+		[true, true, true, true],
 	);
 	assert.equal(island.picker.disabled, false);
 });
@@ -478,7 +484,7 @@ test("copy and delete only appear on hover; the symbol is always there", () => {
 test("the last authored block cannot be deleted", () => {
 	const only = renderIsland([{ type: "comment", text: "a" }], 1);
 	assert.equal(
-		only.tools[1].disabled,
+		tool(only, "🗑️").disabled,
 		true,
 		"nothing would be left to add to",
 	);
@@ -489,7 +495,7 @@ test("the last authored block cannot be deleted", () => {
 		],
 		1,
 	);
-	assert.equal(two.tools[1].disabled, false);
+	assert.equal(tool(two, "🗑️").disabled, false);
 	const lm = manager([{ type: "comment", text: "a" }]);
 	assert.equal(lm.canRemoveBlock(0), false, "Starting Code is not deletable");
 	assert.equal(lm.canRemoveBlock(1), false);
@@ -500,10 +506,12 @@ test("the last authored block cannot be deleted", () => {
 
 test("the arrows are disabled where the block cannot go", () => {
 	const island = renderIsland([{ type: "comment", text: "only" }], 1);
-	const up = island.above.find((x) => x.glyph === "▲");
-	const down = island.below.find((x) => x.glyph === "▼");
-	assert.equal(up.disabled, true, "nothing may go above Starting Code");
-	assert.equal(down.disabled, true);
+	assert.equal(
+		tool(island, "▲").disabled,
+		true,
+		"nothing may go above Starting Code",
+	);
+	assert.equal(tool(island, "▼").disabled, true);
 });
 
 test("an unselected block still carries its one-click actions", () => {
@@ -511,7 +519,7 @@ test("an unselected block still carries its one-click actions", () => {
 	const island = renderIsland(blocks, 1, { selected: null });
 	assert.deepEqual(
 		[glyphs(island), ...rowGlyphs(island)],
-		[["⧉", "🗑️"], ABOVE, BELOW],
+		[CHIP, ABOVE, BELOW],
 		"moving or deleting a block should not cost a selecting click first",
 	);
 	assert.equal(
@@ -575,12 +583,11 @@ test("add above and add below land on the right side of the block", () => {
 	assert.deepEqual(
 		[above.map((t) => t.glyph), below.map((t) => t.glyph)],
 		[ABOVE, BELOW],
-		"a note and a code block are the two types a lesson alternates, and " +
-			"each row ends with the move that goes the same way",
+		"a note and a code block are the two types a lesson alternates",
 	);
 });
 
-test("the controls are revealed by hover, not by a mousemove handler", () => {
+test("the controls are revealed by hover", () => {
 	const css = read("shared/styles.css");
 	assert.match(css, /\n\.block-tool-hover \{\n\tdisplay: none;\n\}/);
 	assert.match(
@@ -661,24 +668,87 @@ test("the controls are revealed by hover, not by a mousemove handler", () => {
 		"a control that appears anywhere but on the block under the pointer is " +
 			"what made a click add a block by mistake",
 	);
+	assert.match(
+		css,
+		/\.block:hover:not\(\[data-near-seam="above"\]\) > \.block-opt-above,\n\.block:hover:not\(\[data-near-seam="below"\]\) > \.block-opt-below \{\n\tdisplay: none;\n\}/,
+		"only the add row on the seam nearer the pointer shows, and neither " +
+			"before the pointer's half of the block is known",
+	);
 });
 
-test("the option and the tools share the one island", () => {
+test("the hovered block learns which seam the pointer is nearer", () => {
+	const listeners = {};
+	const at = { x: 0, y: 0, el: null };
+	const doc = {
+		addEventListener: (type, fn) => (listeners[type] = fn),
+		elementFromPoint: (x, y) => (x === at.x && y === at.y ? at.el : null),
+	};
+	const block = (top, height) => {
+		const el = {
+			dataset: {},
+			getBoundingClientRect: () => ({ top, height }),
+		};
+		el.closest = (sel) => (sel === ".block" ? el : null);
+		return el;
+	};
+	const chip = (owner) => ({ closest: () => owner });
+	UIManager.trackNearSeam(doc);
+
+	const tall = block(100, 400);
+	listeners.mouseover({ target: tall, clientX: 50, clientY: 120 });
+	assert.equal(tall.dataset.nearSeam, "above");
+	listeners.mousemove({ target: tall, clientX: 50, clientY: 301 });
+	assert.equal(tall.dataset.nearSeam, "below");
+
+	const short = block(500, 42);
+	listeners.mousemove({ target: chip(short), clientX: 600, clientY: 548 });
+	assert.equal(
+		short.dataset.nearSeam,
+		"below",
+		"the below row overhangs the next block, and the pointer on it keeps " +
+			"its own block's row",
+	);
+
+	const scrolled = block(-100, 400);
+	at.x = 600;
+	at.y = 548;
+	at.el = scrolled;
+	listeners.scroll();
+	assert.equal(
+		scrolled.dataset.nearSeam,
+		"below",
+		"scrolling moves the block under a pointer that did not move",
+	);
+});
+
+test("the options and the tools share the one island", () => {
 	const island = renderIsland([{ type: "comment", text: "📋 x" }], 1);
-	assert.equal(island.option.label, "Show Paste");
-	assert.deepEqual(glyphs(island), ["⧉", "🗑️"]);
+	assert.deepEqual(
+		island.options.map((o) => o.label),
+		["Require Paste", "Pause"],
+		"Pause sits rightmost, so Require Paste coming and going never moves it",
+	);
+	assert.deepEqual(
+		renderIsland(
+			[{ type: "comment", text: "📋 x", pause: false }],
+			1,
+		).options.map((o) => o.label),
+		["Pause"],
+		"Require Paste only means something while the block pauses",
+	);
+	assert.deepEqual(glyphs(island), CHIP);
 	assert.equal(island.picker.glyph, "📋");
 	const unselected = renderIsland([{ type: "comment", text: "📋 x" }], 1, {
 		selected: null,
 	});
-	assert.equal(
-		unselected.option.label,
-		"Show Paste",
-		"the checkbox shows whether or not the block is selected",
+	assert.deepEqual(
+		unselected.options.map((o) => o.label),
+		["Require Paste", "Pause"],
+		"the checkboxes show whether or not the block is selected",
 	);
 	assert.deepEqual(
 		[glyphs(unselected), ...rowGlyphs(unselected)],
-		[["⧉", "🗑️"], ABOVE, BELOW],
+		[CHIP, ABOVE, BELOW],
 		"and the actions come with it",
 	);
 });
@@ -737,7 +807,7 @@ test("the island is sealed like the option chip always was", () => {
 		const block = fakeElement("div");
 		const clicks = [];
 		const island = ui.attachBlockIsland(block, {
-			option: { label: "Pin", checked: false, onChange: () => {} },
+			options: [{ label: "Pin", checked: false, onChange: () => {} }],
 			tools: [
 				{ glyph: "▲", title: "up", onClick: () => clicks.push("up") },
 				{ glyph: "▼", title: "down", disabled: true, onClick: () => {} },
@@ -777,6 +847,30 @@ test("the island is sealed like the option chip always was", () => {
 			null,
 			"an empty island is not attached at all",
 		);
+	} finally {
+		delete global.document;
+	}
+});
+
+test("up, delete and down are built as one column at the end of the chip", () => {
+	global.document = {
+		createElement: fakeElement,
+		createTextNode: (text) => ({ text }),
+	};
+	try {
+		const island = renderIsland([{ type: "comment", text: "a" }], 1);
+		const ui = new UIManager();
+		const chip = ui.attachBlockIsland(fakeElement("div"), {
+			tools: island.tools,
+		});
+		const [copy, column] = chip.children;
+		assert.equal(copy.textContent, "⧉");
+		assert.equal(column.className, "block-tool-stack block-tool-hover");
+		assert.deepEqual(
+			column.children.map((b) => b.textContent),
+			["▲", "🗑️", "▼"],
+		);
+		assert.equal(chip.children.length, 2);
 	} finally {
 		delete global.document;
 	}
@@ -1174,7 +1268,7 @@ test("an unselected code block gets the same one-click actions", () => {
 		});
 		assert.deepEqual(
 			islands.map((i) => i.tools.map((t) => t.glyph)),
-			[ABOVE, ["⧉", "🗑️"], BELOW],
+			[ABOVE, CHIP, BELOW],
 			"a code block is rendered as characters until selected, and that " +
 				"path used to attach no island at all, so hovering it showed nothing",
 		);

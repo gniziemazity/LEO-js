@@ -361,6 +361,7 @@ class LessonManager {
 			const note = words.replace(/\s+/g, " ").trim();
 			delete block.text;
 			delete block.paste;
+			delete block.pause;
 			delete block.pin;
 			block.type = GO_TO_TYPE;
 			if (!wasGoTo) block.target = "MAIN";
@@ -377,7 +378,10 @@ class LessonManager {
 				type === CODE_TYPE
 					? normalizeEdgeNewlines(words)
 					: withTypePrefix(type, words);
-			if (type !== "snippet") delete block.paste;
+			if (type !== "snippet") {
+				delete block.paste;
+				delete block.pause;
+			}
 			if (type !== "image" && type !== "web") delete block.pin;
 		}
 
