@@ -4,7 +4,8 @@ const { isMacOS } = require("./platform");
 const { HOTKEY_SETTINGS } = require("../shared/settings-schema");
 
 const CHORD_GUARD_MS = 150;
-const TOGGLE_REPEAT_MS = 1000;
+const KEY_REPEAT_GAP_MS = 150;
+const KEY_REPEAT_DELAY_MS = 1200;
 const MODIFIER_ORDER = ["Control", "Alt", "Shift"];
 const MODIFIER_ALIASES = {
 	commandorcontrol: "Control",
@@ -31,6 +32,30 @@ function keyNamed(name) {
 
 function takesGuards(key) {
 	return key === SPACE || /^[a-z]$/i.test(String(key));
+}
+
+function oncePerPress(callback) {
+	let lastCall = -Infinity;
+	let pending = null;
+	return () => {
+		const now = Date.now();
+		const gap = now - lastCall;
+		lastCall = now;
+		if (pending) {
+			clearTimeout(pending);
+			pending = null;
+			return;
+		}
+		if (gap < KEY_REPEAT_GAP_MS) return;
+		if (gap >= KEY_REPEAT_DELAY_MS) {
+			callback();
+			return;
+		}
+		pending = setTimeout(() => {
+			pending = null;
+			callback();
+		}, KEY_REPEAT_GAP_MS);
+	};
 }
 
 function guardedChordModifiers(accelerator) {
@@ -84,16 +109,10 @@ class HotkeyManager {
 		const shortcuts = this.settingsManager.get("hotkeys");
 		const hold = (accelerator, callback, toggle = false) => {
 			const modifiers = guardedChordModifiers(accelerator);
-			let lastFired = -Infinity;
+			const fire = toggle ? oncePerPress(callback) : callback;
 			globalShortcut.register(accelerator, () => {
 				if (modifiers && this.chordLayers.has(modifiers)) return;
-				if (toggle) {
-					const now = Date.now();
-					const repeat = now - lastFired < TOGGLE_REPEAT_MS;
-					lastFired = now;
-					if (repeat) return;
-				}
-				callback();
+				fire();
 			});
 		};
 

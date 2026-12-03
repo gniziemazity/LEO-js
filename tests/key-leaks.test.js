@@ -24,7 +24,7 @@ const SYSTEM_HELD = [
 	SYSTEM.toggleWindow,
 ];
 const GUARD_LINGER_MS = 150;
-const TOGGLE_REPEAT_MS = 1000;
+const KEY_REPEAT_DELAY_MS = 1200;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const guardsGone = () => pause(GUARD_LINGER_MS + 80);
 
@@ -384,7 +384,7 @@ test("a letter shortcut of LEO's own is swallowed only while its own modifiers a
 
 		await guardsGone();
 		const realNow = Date.now;
-		Date.now = () => realNow() + TOGGLE_REPEAT_MS;
+		Date.now = () => realNow() + KEY_REPEAT_DELAY_MS;
 		try {
 			h.fire(SYSTEM.toggleActive);
 		} finally {
@@ -397,46 +397,49 @@ test("a letter shortcut of LEO's own is swallowed only while its own modifiers a
 		);
 	}));
 
-test("a held toggle shortcut toggles once, however long the key repeats", () =>
+function holdKey(h, accelerator, clock, { delay = 500, repeats = 20 } = {}) {
+	h.fire(accelerator);
+	clock.tick(delay);
+	for (let i = 0; i < repeats; i++) {
+		h.fire(accelerator);
+		clock.tick(33);
+	}
+	clock.tick(2 * KEY_REPEAT_DELAY_MS);
+}
+
+function toggleWindow(toggled) {
+	return {
+		isDestroyed: () => false,
+		isAlwaysOnTop: () => toggled.length % 2 === 1,
+		setAlwaysOnTop: (on) => toggled.push(on),
+	};
+}
+
+test("a held toggle shortcut toggles once, however long the key repeats", (t) =>
 	whileActive((sent) => {
+		t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000_000 });
+		const clock = t.mock.timers;
 		const h = build();
 		const toggled = [];
-		state.mainWindow = {
-			isDestroyed: () => false,
-			isAlwaysOnTop: () => toggled.length % 2 === 1,
-			setAlwaysOnTop: (on) => toggled.push(on),
-		};
-		const realNow = Date.now;
-		let now = 1_000_000;
-		Date.now = () => now;
+		state.mainWindow = toggleWindow(toggled);
 		try {
 			h.hotkeys.registerSystemShortcuts();
 
-			h.fire(SYSTEM.alwaysOnTop);
-			now += 500;
-			for (let i = 0; i < 20; i++) {
-				h.fire(SYSTEM.alwaysOnTop);
-				now += 33;
+			for (const delay of [250, 500, 750, 1000, 1100]) {
+				for (const repeats of [0, 2, 30]) {
+					const before = toggled.length;
+					holdKey(h, SYSTEM.alwaysOnTop, clock, { delay, repeats });
+					assert.equal(
+						toggled.length - before,
+						1,
+						`Windows repeats a held key every 33 ms after a delay of ${delay} ms, ` +
+							`and each repeat flipped it again: let go on an even count and LEO ` +
+							`dropped behind the editor (${repeats} repeats)`,
+					);
+				}
 			}
-			assert.deepEqual(
-				toggled,
-				[true],
-				"Windows repeats a held key every 33 ms after a short delay, and each " +
-					"repeat flipped it again: let go on an even count and LEO dropped " +
-					"behind the editor",
-			);
 
-			now += TOGGLE_REPEAT_MS;
-			h.fire(SYSTEM.alwaysOnTop);
-			assert.deepEqual(
-				toggled,
-				[true, false],
-				"a new press after letting go toggles",
-			);
-
-			h.fire(SYSTEM.toggleActive);
-			now += 600;
-			h.fire(SYSTEM.toggleActive);
+			holdKey(h, SYSTEM.toggleActive, clock);
 			assert.deepEqual(
 				sent,
 				["hotkey-toggle-active"],
@@ -444,7 +447,7 @@ test("a held toggle shortcut toggles once, however long the key repeats", () =>
 			);
 
 			h.fire(SYSTEM.stepForward);
-			now += 33;
+			clock.tick(33);
 			h.fire(SYSTEM.stepForward);
 			assert.deepEqual(
 				sent.slice(1),
@@ -452,9 +455,37 @@ test("a held toggle shortcut toggles once, however long the key repeats", () =>
 				"a step is not a toggle: holding it keeps stepping",
 			);
 		} finally {
-			Date.now = realNow;
 			state.mainWindow = null;
 		}
+	}));
+
+test("pressing the toggle key again and again while holding Ctrl toggles on every press", (t) =>
+	whileActive((sent) => {
+		t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1_000_000 });
+		const clock = t.mock.timers;
+		const h = build();
+		h.hotkeys.registerSystemShortcuts();
+
+		const gaps = [200, 300, 450, 700, 1100, 2000];
+		for (const gap of gaps) {
+			h.fire(SYSTEM.toggleActive);
+			clock.tick(gap);
+		}
+		assert.equal(
+			sent.length,
+			gaps.length,
+			"every press less than a second after the last one used to be taken " +
+				"for a key repeat and ignored",
+		);
+
+		h.fire(SYSTEM.toggleActive);
+		clock.tick(400);
+		holdKey(h, SYSTEM.toggleActive, clock);
+		assert.equal(
+			sent.length,
+			gaps.length + 2,
+			"a press, then a second press held down, is two presses",
+		);
 	}));
 
 test("the guard matches the chord's own modifiers", () =>
