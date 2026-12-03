@@ -5,7 +5,8 @@ let vis;
 let _visReady = null;
 let _pendingVisData = null;
 
-window.__leoApplySimulatorData = (data) => {
+window.__leoApplySimulatorData = ({ log, ...extra } = {}) => {
+	const data = _simLogPayload(log, extra);
 	if (!data) return;
 	if (_visReady) _visReady(data);
 	else _pendingVisData = data;

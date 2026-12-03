@@ -1,5 +1,5 @@
 const { BrowserWindow, dialog, shell } = require("electron");
-const { spawn, spawnSync } = require("child_process");
+const { spawn } = require("child_process");
 const { pathToFileURL } = require("url");
 const path = require("path");
 const fs = require("fs");
@@ -273,22 +273,6 @@ function launchChrome() {
 	launchExternalApp("chrome", folder ? [folderUrl(folder)] : []);
 }
 
-let _pythonCmd = null;
-function resolvePython() {
-	if (_pythonCmd) return _pythonCmd;
-	for (const cmd of ["python", "python3", "py"]) {
-		try {
-			const r = spawnSync(cmd, ["--version"], { encoding: "utf8" });
-			if (!r.error && r.status === 0) {
-				_pythonCmd = cmd;
-				return cmd;
-			}
-		} catch (e) {}
-	}
-	_pythonCmd = "python";
-	return _pythonCmd;
-}
-
 const {
 	PORT: _LESSON_TOOLS_PORT,
 	ensureServer,
@@ -493,44 +477,16 @@ function openLessonTool(tool) {
 const _VIS_HTML = path.join(__dirname, "../../lesson_tools/simulator.html");
 
 function openSimulatorWindow(logFilePath) {
-	const stamp = Date.now();
 	let payload = null;
 	if (logFilePath) {
-		let lessonFile = null;
+		let log = null;
 		try {
-			lessonFile =
-				JSON.parse(fs.readFileSync(logFilePath, "utf8")).lessonFile || null;
-		} catch (_) {}
-		const scriptPath = path.join(
-			__dirname,
-			"../../lesson_tools/lv_expand_cli.py",
-		);
-		const py = resolvePython();
-		const result = spawnSync(py, [scriptPath, logFilePath], {
-			encoding: "utf8",
-		});
-		if (result.error) {
-			payload = {
-				micro: null,
-				error: `Could not run Python (${py}): ${result.error.message}`,
-			};
-		} else if (result.status === 0) {
-			try {
-				const micro = JSON.parse(result.stdout);
-				payload = { micro, lessonFile, error: null };
-			} catch (e) {
-				payload = {
-					micro: null,
-					error: `JSON parse error: ${e.message}`,
-				};
-			}
-		} else {
-			payload = {
-				micro: null,
-				error: result.stderr || `Python exited with code ${result.status}`,
-			};
+			log = JSON.parse(fs.readFileSync(logFilePath, "utf8"));
+		} catch (e) {
+			console.error("[LEO] simulator log unreadable:", e.message);
 		}
-		payload.loadedAt = stamp;
+		const lessonFile = (log && log.lessonFile) || null;
+		payload = { log };
 		if (lessonFile) {
 			const imagesDir = path.join(path.dirname(lessonFile), "images");
 			if (fs.existsSync(imagesDir))
