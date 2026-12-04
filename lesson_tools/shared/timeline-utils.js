@@ -65,7 +65,12 @@ function resolveInteractionStudent(field) {
 	return null;
 }
 
+function _isSomeoneId(field) {
+	return field != null && String(field).trim() === "-1";
+}
+
 function resolveInteractionStudentDisplay(field) {
+	if (_isSomeoneId(field)) return "Someone";
 	const name = resolveInteractionStudent(field);
 	if (name) return name;
 	if (typeof field === "number") return `ID ${field}`;
@@ -80,6 +85,7 @@ function resolveInteractionStudentDisplay(field) {
 }
 
 function _interactionStudentId(field) {
+	if (_isSomeoneId(field)) return null;
 	if (typeof field === "number") return String(field);
 	if (typeof field === "string") {
 		const trimmed = field.trim();

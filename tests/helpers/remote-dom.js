@@ -352,6 +352,7 @@ function build(opts = {}) {
 		"showMediaOverlay,closeMediaOverlayUI,closeMediaOverlay," +
 		"pinMediaWindow,setPinnedWindows,unpinWindows,closeActiveOverlay," +
 		"handleInteractionBtn,interactionAsk,closeInteractionOverlay:()=>interactionOverlay.closeOverlay()," +
+		"interactionAskByKey:()=>interactionOverlay.askByKey()," +
 		"setStudents,activePadOverlay,onRandomizerResult," +
 		"setPresent,openScanner,scanReset,scanPhotoChosen,scanAddPhoto,scanToggleMode," +
 		"scanApplyReads:(r)=>scanOverlay.applyReads(r),registerPhotoSource," +

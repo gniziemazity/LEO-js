@@ -89,7 +89,6 @@ const BARE_CLIENT_MESSAGES = [
 ];
 
 const FORWARDED_CLIENT_FIELDS = {
-	interaction: ["interactionType"],
 	"student-answered": ["studentName"],
 	"show-student-interaction": [
 		"interactionType",

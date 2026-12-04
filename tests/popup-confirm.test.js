@@ -90,7 +90,10 @@ function electronLike(settings) {
 test("a snippet that needs pasting takes Ctrl+V, and lets it go with the popup", () => {
 	const h = electronLike({ "hotkeys.confirmPopup": "CommandOrControl+Enter" });
 	let pasted = 0;
-	h.manager.registerConfirmPopup(() => {}, () => pasted++);
+	h.manager.registerConfirmPopup(
+		() => {},
+		() => pasted++,
+	);
 	h.press("Control+V");
 	assert.equal(pasted, 1);
 	h.manager.unregisterConfirmPopup();
@@ -98,7 +101,10 @@ test("a snippet that needs pasting takes Ctrl+V, and lets it go with the popup",
 	assert.equal(pasted, 1, "the editor's own Ctrl+V comes back with the popup");
 
 	const mac = electronLike({ platform: "macos" });
-	mac.manager.registerConfirmPopup(() => {}, () => pasted++);
+	mac.manager.registerConfirmPopup(
+		() => {},
+		() => pasted++,
+	);
 	mac.press("Command+V");
 	assert.equal(pasted, 2, "on a Mac it is the editor's Cmd+V");
 });
@@ -110,7 +116,10 @@ test("Ctrl+V outlives a Ctrl guard that was still held when the popup opened", (
 	});
 	let pasted = 0;
 	h.manager.guardChord("Control", "s")();
-	h.manager.registerConfirmPopup(() => {}, () => pasted++);
+	h.manager.registerConfirmPopup(
+		() => {},
+		() => pasted++,
+	);
 	h.press("Control+V");
 	assert.equal(
 		pasted,
@@ -119,7 +128,11 @@ test("Ctrl+V outlives a Ctrl guard that was still held when the popup opened", (
 	);
 	h.manager.disarmChordLayer("Control");
 	h.press("Control+V");
-	assert.equal(pasted, 1, "and the guard going away does not take the key with it");
+	assert.equal(
+		pasted,
+		1,
+		"and the guard going away does not take the key with it",
+	);
 });
 
 test("while auto-typing is off the key is not taken, because no popup is on screen", () => {
@@ -134,4 +147,49 @@ test("while auto-typing is off the key is not taken, because no popup is on scre
 		"a hidden popup must not swallow Ctrl+Enter in the editor",
 	);
 	state.isActive = true;
+});
+
+test("an open ❓ form takes the key from the popup under it, and gives it back", () => {
+	const h = harness({ "hotkeys.confirmPopup": "CommandOrControl+Enter" });
+	const pressed = [];
+	const press = () => h.registered.get("CommandOrControl+Enter")();
+
+	h.manager.registerConfirmPopup(() => pressed.push("popup"));
+	h.manager.setConfirmOverride(() => pressed.push("show"));
+	press();
+	h.manager.setConfirmOverride(null);
+	press();
+	assert.deepEqual(pressed, ["show", "popup"]);
+
+	h.manager.unregisterConfirmPopup();
+	assert.equal(h.registered.size, 0);
+});
+
+test("a popup that opens under the ❓ form gets the key once the form is gone", () => {
+	const h = harness({ "hotkeys.confirmPopup": "CommandOrControl+Enter" });
+	const pressed = [];
+	const press = () => h.registered.get("CommandOrControl+Enter")();
+
+	h.manager.setConfirmOverride(() => pressed.push("show"));
+	h.manager.registerConfirmPopup(() => pressed.push("popup"));
+	press();
+	h.manager.setConfirmOverride(null);
+	press();
+	assert.deepEqual(pressed, ["show", "popup"]);
+});
+
+test("the ❓ form's key works with auto-typing off, and goes with the form", () => {
+	const h = harness(
+		{ "hotkeys.confirmPopup": "CommandOrControl+Enter" },
+		{ active: false },
+	);
+	let shown = 0;
+
+	h.manager.setConfirmOverride(() => shown++);
+	h.manager.unregisterConfirmPopup();
+	h.registered.get("CommandOrControl+Enter")();
+	assert.equal(shown, 1, "turning auto-typing off does not take it away");
+
+	h.manager.setConfirmOverride(null);
+	assert.equal(h.registered.size, 0);
 });

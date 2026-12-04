@@ -32,13 +32,7 @@ class QuestionOverlay extends RemoteOverlay {
 				grid,
 				list || [],
 				(idx) => this.studentAnswered(idx),
-				list
-					? this.makeActionBtn("🎲", () => this.randomize())
-					: this.makeStudentBtn(
-							InteractionView.ANSWERED_LABEL,
-							() => this.studentAnswered(null),
-							"width:100%;margin-bottom:4px",
-						),
+				() => this.randomize(),
 			);
 		}
 

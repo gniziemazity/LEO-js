@@ -23,16 +23,12 @@ class InteractionOverlay extends RemoteOverlay {
 	}
 
 	handleBtn(interactionType) {
-		if (currentStudents.length > 0) {
-			this.openedAt = Date.now();
-			this.show(
-				InteractionView.interactionTitle(interactionType),
-				currentStudents,
-				interactionType,
-			);
-		} else {
-			sendMessage("interaction", { interactionType });
-		}
+		this.openedAt = Date.now();
+		this.show(
+			InteractionView.interactionTitle(interactionType),
+			currentStudents,
+			interactionType,
+		);
 	}
 
 	show(title, students, type) {
@@ -46,6 +42,7 @@ class InteractionOverlay extends RemoteOverlay {
 
 		const grid = document.getElementById("iGrid");
 		const asks = InteractionView.isQuestion(type);
+		const anyone = InteractionView.studentCount(students) > 0;
 		this.setQuestionForm(asks);
 		if (asks) {
 			this.askerSelect = InteractionView.fillAskerRow(
@@ -81,6 +78,7 @@ class InteractionOverlay extends RemoteOverlay {
 
 		this.open(bg);
 		sendMessage("interaction-overlay-shown", {});
+		if (!asks && !anyone) this.studentSelected(InteractionView.SOMEONE, type);
 	}
 
 	setQuestionForm(visible) {
@@ -90,6 +88,10 @@ class InteractionOverlay extends RemoteOverlay {
 		document.getElementById("iShowBtn").style.display = visible
 			? "block"
 			: "none";
+	}
+
+	askByKey() {
+		if (this.isOpen()) this.ask();
 	}
 
 	ask() {
@@ -105,7 +107,10 @@ class InteractionOverlay extends RemoteOverlay {
 		const grid = document.getElementById("iGrid");
 		const { text, options } =
 			QuestionOptions.parseQuestionOptions(questionText);
-		if (options.length >= 2) {
+		if (
+			options.length >= 2 &&
+			InteractionView.studentCount(currentStudents)
+		) {
 			grid.innerHTML = "";
 			grid.appendChild(
 				this.makeActionBtn("📷", () =>
@@ -118,7 +123,7 @@ class InteractionOverlay extends RemoteOverlay {
 			grid,
 			currentStudents,
 			(idx) => this.closeOverlay(InteractionView.participantId(idx)),
-			this.makeActionBtn("🎲", () => sendMessage("question-randomize", {})),
+			() => sendMessage("question-randomize", {}),
 		);
 	}
 

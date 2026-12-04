@@ -1,9 +1,11 @@
 (function (root) {
 	const TEACHER_ID = 0;
-	const DONE_LABEL = "Done — close";
+	const SOMEONE_ID = -1;
+	const DONE_LABEL = "Done";
 	const ASKED_BY_LABEL = "Asked by";
-	const ANSWERED_LABEL = "Answered";
+	const STUDENT_LABEL = "Student";
 	const TEACHER_ASKER = "teacher";
+	const SOMEONE = "Someone";
 	const MAX_STUDENT_ID = 9999;
 
 	function isQuestion(type) {
@@ -24,18 +26,28 @@
 		return participant === TEACHER_ID;
 	}
 
+	function celebratesAnswer(answeredBy) {
+		return answeredBy != null && !isTeacher(answeredBy);
+	}
+
 	function participantId(idx) {
-		return idx === TEACHER_ASKER ? TEACHER_ID : idx + 1;
+		if (idx === TEACHER_ASKER) return TEACHER_ID;
+		if (idx === SOMEONE) return SOMEONE_ID;
+		return idx + 1;
 	}
 
 	function answererId(idx) {
-		return idx === TEACHER_ASKER || (idx != null && idx >= 0)
+		return idx === TEACHER_ASKER ||
+			idx === SOMEONE ||
+			(idx != null && idx >= 0)
 			? participantId(idx)
 			: null;
 	}
 
 	function waitingName(idx, students) {
-		return idx === TEACHER_ASKER ? null : (students[idx] ?? "");
+		if (idx === TEACHER_ASKER) return null;
+		if (idx === SOMEONE) return SOMEONE;
+		return students[idx] ?? "";
 	}
 
 	function sortedStudentIndexes(students) {
@@ -153,6 +165,7 @@
 			select.onchange = () => onChange(askerFromValue(select.value));
 		label.appendChild(select);
 		row.appendChild(label);
+		if (choices.length < 2) row.style.display = "none";
 		return select;
 	}
 
@@ -173,12 +186,15 @@
 
 	const api = {
 		DONE_LABEL,
-		ANSWERED_LABEL,
+		STUDENT_LABEL,
 		TEACHER_ASKER,
+		SOMEONE,
+		SOMEONE_ID,
 		isQuestion,
 		interactionTitle,
 		waitingTitle,
 		isTeacher,
+		celebratesAnswer,
 		participantId,
 		answererId,
 		waitingName,

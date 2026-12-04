@@ -279,13 +279,17 @@ test("the question card reveals the students only after Show", () => {
 	assert.equal(popup.isOpen(), false);
 });
 
-test("a question with no students offers a plain Answered", () => {
+test("a question with no students offers a plain Student", () => {
 	const { popup, sent } = build();
 	popup.showQuestion({ question: "q", options: null, students: [] });
 	byLabel(popup, "Show").click();
 	assert.equal(byLabel(popup, "🎲"), undefined, "nothing to randomise");
-	byLabel(popup, "Answered").click();
-	assert.deepEqual(sent[1], ["client-student-answered", null]);
+	byLabel(popup, "Student").click();
+	assert.deepEqual(
+		sent[1],
+		["client-student-answered", -1],
+		"someone answered: id -1, not null, which reads as nobody",
+	);
 });
 
 test("dismissing a question closes the card and tells the host", () => {
@@ -296,10 +300,44 @@ test("dismissing a question closes the card and tells the host", () => {
 	assert.equal(popup.isOpen(), false);
 });
 
-test("an interaction with no students is logged without a card", () => {
+test("without a roster the teacher's question is asked, shown, and answered by someone", () => {
 	const { popup, sent } = build();
 	popup.showInteraction("student-question");
-	assert.deepEqual(sent, [["client-interaction", "student-question"]]);
+	assert.deepEqual(sent, [["client-interaction-overlay-shown"]]);
+	assert.equal(
+		findTag(popup, "select").parent.parent.style.display,
+		"none",
+		"only the teacher could have asked",
+	);
+	findTag(popup, "input").value = "why?";
+	byLabel(popup, "Show").click();
+	assert.deepEqual(sent[1].slice(0, 4), [
+		"client-show-student-interaction",
+		"student-question",
+		0,
+		"why?",
+	]);
+	assert.equal(byLabel(popup, "🎲"), undefined, "nobody to draw");
+	assert.deepEqual(studentButtons(popup), ["Student", "Teacher"]);
+	byLabel(popup, "Student").click();
+	assert.equal(sent[2][0], "client-close-student-interaction");
+	assert.equal(sent[2][6], -1, "someone answered");
+});
+
+test("without a roster helping goes straight to helping someone", () => {
+	const { popup, sent } = build();
+	popup.showInteraction("providing-help");
+	assert.deepEqual(sent[0], ["client-interaction-overlay-shown"]);
+	assert.deepEqual(sent[1].slice(0, 4), [
+		"client-show-student-interaction",
+		"providing-help",
+		-1,
+		null,
+	]);
+	assert.equal(popup.el.children[0].textContent, "🤝 Helping Someone");
+	byLabel(popup, "Done").click();
+	assert.equal(sent[2][0], "client-close-student-interaction");
+	assert.equal(sent[2][2], -1);
 	assert.equal(popup.isOpen(), false);
 });
 
@@ -715,4 +753,28 @@ test("the desk card offers only present students, and keeps their roster ids", (
 	popup.setPresent(null);
 	popup.showInteraction("providing-help");
 	assert.deepEqual(studentButtons(popup), ["Ada", "Mo", "Zoe"]);
+});
+
+test("Ctrl+Enter presses Show on the improvised question's form, once", () => {
+	const { popup, sent } = build();
+	popup.setStudents(["Ada"]);
+	popup.showInteraction("student-question");
+	findTag(popup, "input").value = "why?";
+	popup.askByKey();
+	assert.deepEqual(sent[1].slice(0, 4), [
+		"client-show-student-interaction",
+		"student-question",
+		0,
+		"why?",
+	]);
+	popup.askByKey();
+	assert.equal(sent.length, 2, "the answer buttons are up: nothing to show");
+});
+
+test("Ctrl+Enter does nothing while picking who needs help", () => {
+	const { popup, sent } = build();
+	popup.setStudents(["Ada"]);
+	popup.showInteraction("providing-help");
+	popup.askByKey();
+	assert.deepEqual(sent, [["client-interaction-overlay-shown"]]);
 });

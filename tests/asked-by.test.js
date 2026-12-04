@@ -136,7 +136,65 @@ test("helping someone keeps its one-tap picker and Done", () => {
 	assert.equal(ctx.nodes.iShowBtn.style.display, "none");
 	ctx.nodes.iGrid.children[0].onclick();
 	assert.equal(ctx.nodes.iTitle.textContent, "🤝 Helping Ada");
-	assert.deepEqual(gridLabels(ctx.nodes.iGrid), ["Done — close"]);
+	assert.deepEqual(gridLabels(ctx.nodes.iGrid), ["Done"]);
+});
+
+test("without a roster the phone asks the teacher's question, and someone answers", () => {
+	const ctx = build();
+	ctx.api.handleInteractionBtn("student-question");
+	assert.equal(
+		ctx.nodes.iAskerRow.style.display,
+		"none",
+		"only the teacher could have asked",
+	);
+	assert.equal(ctx.nodes.iShowBtn.style.display, "block");
+	ctx.nodes.iQuestionInput.value = "Which loop? a) for b) while";
+	ctx.api.interactionAsk();
+
+	assert.equal(sentOf(ctx, "show-student-interaction")[0].data.studentName, 0);
+	assert.deepEqual(
+		gridLabels(ctx.nodes.iGrid),
+		["Student", "Teacher"],
+		"no 🎲 and no 📷 poll: nobody to draw, and no cards to name",
+	);
+	ctx.nodes.iGrid.children[0].onclick();
+	const [closed] = sentOf(ctx, "close-student-interaction");
+	assert.equal(closed.data.answeredBy, -1, "someone answered");
+});
+
+test("without a roster helping goes straight to helping someone", () => {
+	const ctx = build();
+	ctx.api.handleInteractionBtn("providing-help");
+	assert.equal(ctx.nodes.iTitle.textContent, "🤝 Helping Someone");
+	assert.deepEqual(sentOf(ctx, "interaction"), [], "no bare message any more");
+	const [shown] = sentOf(ctx, "show-student-interaction");
+	assert.equal(shown.data.studentName, -1);
+	assert.deepEqual(gridLabels(ctx.nodes.iGrid), ["Done"]);
+
+	ctx.nodes.iGrid.children[0].onclick();
+	const [closed] = sentOf(ctx, "close-student-interaction");
+	assert.equal(closed.data.studentName, -1);
+	assert.equal(
+		ctx.nodes.interactionOverlay.classList.contains("active"),
+		false,
+	);
+});
+
+test("a planned question with no roster is answered by someone, id -1", () => {
+	const ctx = build();
+	ctx.api.showQuestionOverlay("Why?", [], null, null);
+	const grid = ctx.nodes.qGrid;
+	assert.deepEqual(gridLabels(grid), ["Student", "Teacher"]);
+	grid.children[0].onclick();
+	const [answered] = sentOf(ctx, "student-answered");
+	assert.equal(answered.data.studentName, -1);
+
+	const emitted = [];
+	LEOBroadcastServer.prototype.handleClientMessage.call(
+		{ emit: (...a) => emitted.push(a) },
+		{ type: "student-answered", data: { studentName: -1 } },
+	);
+	assert.deepEqual(emitted, [["client-student-answered", -1]]);
 });
 
 test("the teacher can answer a planned question on the phone, as id 0", () => {
@@ -181,4 +239,28 @@ test("the teacher answering (id 0) survives the trip through the server", () => 
 			0,
 		],
 	]);
+});
+
+test("Ctrl+Enter presses Show on the phone's question form, and only there", () => {
+	const ctx = build();
+	ctx.api.setStudents(["Ada"]);
+	ctx.api.interactionAskByKey();
+	assert.deepEqual(sentOf(ctx, "show-student-interaction"), [], "no popup");
+
+	ctx.api.handleInteractionBtn("student-question");
+	ctx.nodes.iQuestionInput.value = "why?";
+	ctx.api.interactionAskByKey();
+	const [shown] = sentOf(ctx, "show-student-interaction");
+	assert.equal(shown.data.questionText, "why?");
+	ctx.api.interactionAskByKey();
+	assert.equal(sentOf(ctx, "show-student-interaction").length, 1);
+	ctx.api.closeInteractionOverlay();
+
+	ctx.api.handleInteractionBtn("providing-help");
+	ctx.api.interactionAskByKey();
+	assert.equal(
+		sentOf(ctx, "show-student-interaction").length,
+		1,
+		"picking who needs help is not a Show",
+	);
 });

@@ -186,8 +186,9 @@ function answeredByText(answeredBy, lookup) {
 	if (Array.isArray(answeredBy)) ids = answeredBy;
 	else if (answeredBy == null || answeredBy === "") ids = [];
 	else ids = String(answeredBy).split(",");
+	const named = { 0: "Teacher", "-1": "Someone" };
 	return ids
-		.map((id) => (String(id).trim() === "0" ? "Teacher" : lookup(id)))
+		.map((id) => named[String(id).trim()] || lookup(id))
 		.filter(Boolean)
 		.join(", ");
 }

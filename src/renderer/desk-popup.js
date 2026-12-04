@@ -7,14 +7,16 @@ const { goToDisplayName, goToPopupTitle } = require("../shared/go-to-target");
 const { POPUP_TITLES } = require("../shared/blocks");
 const {
 	DONE_LABEL,
-	ANSWERED_LABEL,
+	STUDENT_LABEL,
 	TEACHER_ASKER,
+	SOMEONE,
 	isQuestion,
 	interactionTitle,
 	waitingTitle,
 	participantId,
 	waitingName,
 	presentIndexes,
+	studentCount,
 	askerChoices,
 	askerFromValue,
 	fillAskerRow,
@@ -61,6 +63,7 @@ class DeskPopup {
 		this.type = null;
 		this.interaction = null;
 		this.goToBody = null;
+		this._ask = null;
 		if (this.el) {
 			this.el.innerHTML = "";
 			this.el.className = "desk-popup";
@@ -89,6 +92,7 @@ class DeskPopup {
 				: "desk-popup open";
 		el.style.background = bgColor || "";
 		this.type = type;
+		this._ask = null;
 		return el;
 	}
 
@@ -132,6 +136,14 @@ class DeskPopup {
 		for (const i of indexes) {
 			this._studentBtn(grid, students[i], makeOnClick(i));
 		}
+		return grid;
+	}
+
+	_answerGrid(el, students, answered) {
+		const grid = this._fillStudentGrid(el, students, answered);
+		if (!studentCount(students))
+			this._studentBtn(grid, STUDENT_LABEL, answered(SOMEONE));
+		this._studentBtn(grid, this.teacherName, answered(TEACHER_ASKER));
 		return grid;
 	}
 
@@ -258,17 +270,12 @@ class DeskPopup {
 			"desk-popup-btn desk-popup-icon",
 		);
 
-		const grid = this._fillStudentGrid(
+		const grid = this._answerGrid(
 			el,
 			list || [],
 			(i) => () => this._answered(participantId(i)),
 		);
 		grid.style.display = "none";
-		if (!list)
-			this._studentBtn(grid, ANSWERED_LABEL, () => this._answered(null));
-		this._studentBtn(grid, this.teacherName, () =>
-			this._answered(participantId(TEACHER_ASKER)),
-		);
 	}
 
 	revealQuestion() {
@@ -282,10 +289,6 @@ class DeskPopup {
 	}
 
 	showInteraction(interactionType) {
-		if (!this.students.length) {
-			this._send("client-interaction", interactionType);
-			return;
-		}
 		const el = this._open("interaction");
 		this.interaction = { type: interactionType, openedAt: Date.now() };
 		this._title(el, interactionTitle(interactionType));
@@ -303,12 +306,12 @@ class DeskPopup {
 			input.placeholder = "What was asked?";
 			el.appendChild(input);
 			const actions = this._actions(el);
-			this._button(actions, "Show", () =>
+			this._ask = () =>
 				this._questionAsked(
 					askerFromValue(asker.value),
 					input.value.trim(),
-				),
-			);
+				);
+			this._button(actions, "Show", this._ask);
 			this._button(
 				actions,
 				"✕",
@@ -324,6 +327,12 @@ class DeskPopup {
 		}
 
 		this._send("client-interaction-overlay-shown");
+		if (!isQuestion(interactionType) && !studentCount(this.students))
+			this._interactionPicked(SOMEONE);
+	}
+
+	askByKey() {
+		if (this._ask) this._ask();
 	}
 
 	_startInteraction(idx, questionText) {
@@ -365,21 +374,24 @@ class DeskPopup {
 		if (!this.interaction) return;
 		const el = this._startInteraction(asker, questionText);
 		const actions = this._actions(el);
-		this._button(
-			actions,
-			"🎲",
-			() => this._send("client-question-randomize"),
-			"desk-popup-btn desk-popup-icon",
-		);
+		if (studentCount(this.students))
+			this._button(
+				actions,
+				"🎲",
+				() => this._send("client-question-randomize"),
+				"desk-popup-btn desk-popup-icon",
+			);
 		this._button(
 			actions,
 			"✕",
 			() => this._interactionDone(),
 			"desk-popup-btn desk-popup-icon",
 		);
-		const answered = (idx) => () => this._interactionDone(participantId(idx));
-		const grid = this._fillStudentGrid(el, this.students, answered);
-		this._studentBtn(grid, this.teacherName, answered(TEACHER_ASKER));
+		this._answerGrid(
+			el,
+			this.students,
+			(idx) => () => this._interactionDone(participantId(idx)),
+		);
 	}
 
 	_interactionDone(answeredBy = null) {

@@ -137,11 +137,23 @@ function loadAPI() {
 		burstSrc;
 	return new Function(`
 		${bundle}
-		return { _computeBurstDecorations, _isInsertableChar, _displayCodeInsert };
+		return {
+			_computeBurstDecorations,
+			_isInsertableChar,
+			_displayCodeInsert,
+			resolveInteractionStudentDisplayWithId,
+			matchesStudentName,
+		};
 	`)();
 }
 
 const api = loadAPI();
+
+test("an interaction without a roster (id -1) reads Someone, and matches no student", () => {
+	assert.equal(api.resolveInteractionStudentDisplayWithId(-1), "Someone");
+	assert.equal(api.resolveInteractionStudentDisplayWithId("-1"), "Someone");
+	assert.equal(api.matchesStudentName(-1, "Ada"), false);
+});
 
 function makeReplay({
 	files = {},

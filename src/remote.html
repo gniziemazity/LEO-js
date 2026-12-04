@@ -515,6 +515,9 @@
 					case "open-interaction":
 						handleInteractionBtn(data.interactionType);
 						break;
+					case "interaction-show":
+						interactionOverlay.askByKey();
+						break;
 					case "go-to-started":
 						showGoToOverlay(data);
 						break;

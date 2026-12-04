@@ -377,7 +377,7 @@ function formatHitSimple(hit) {
 				return h;
 			} else if (hit.itype === "providing-help") {
 				let h = `<span style="color:${clr}">${icon} Provided Help</span>`;
-				if (q.student) {
+				if (q.student && !_isSomeoneId(q.student)) {
 					const name = resolveInteractionStudentDisplayWithId(q.student);
 					h += `\nStudent: ${escHtml(name)}`;
 				}

@@ -123,3 +123,11 @@ test("remote.html loads interaction-view before the overlay that reads it", () =
 		"a script that defines a global must load before its user",
 	);
 });
+
+test("an answer is celebrated unless the teacher gave it or nobody did", () => {
+	assert.equal(view.celebratesAnswer(3), true, "a student on the roster");
+	assert.equal(view.celebratesAnswer(-1), true, "someone, no roster");
+	assert.equal(view.celebratesAnswer(0), false, "the teacher");
+	assert.equal(view.celebratesAnswer(null), false, "nobody answered");
+	assert.equal(view.celebratesAnswer(undefined), false);
+});

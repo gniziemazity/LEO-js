@@ -144,8 +144,13 @@ class RemoteOverlay {
 		}
 	}
 
-	fillAnswerGrid(grid, students, onAnswer, firstBtn) {
+	fillAnswerGrid(grid, students, onAnswer, onRandomize) {
 		this.fillStudentGrid(grid, students, (idx) => () => onAnswer(idx));
+		const firstBtn = InteractionView.studentCount(students)
+			? this.makeActionBtn("🎲", onRandomize)
+			: this.makeStudentBtn(InteractionView.STUDENT_LABEL, () =>
+					onAnswer(InteractionView.SOMEONE),
+				);
 		grid.insertBefore(firstBtn, grid.firstChild);
 		grid.appendChild(
 			this.makeStudentBtn(teacherName, () =>

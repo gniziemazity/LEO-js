@@ -26,6 +26,13 @@ test("resolveStudentName: roster position -> name, 0/teacher-id -> teacher name"
 		assert.equal(resolveStudentName(0), "Ms. Lee");
 		assert.equal(resolveStudentName("0"), "Ms. Lee");
 		assert.equal(resolveStudentName(99), null, "out of range");
+		assert.equal(
+			resolveStudentName(-1),
+			"Someone",
+			"no roster: someone answered or was helped, and a null name " +
+				"reads as nobody answering when the question window closes",
+		);
+		assert.equal(resolveStudentName("-1"), "Someone");
 		assert.equal(resolveStudentName(null), null);
 		assert.equal(
 			resolveStudentName("already a name"),
@@ -65,7 +72,7 @@ test("a student's answer is logged by roster id, not by the name shown on screen
 	const reveal = /function revealAnswer\([\s\S]*?\n\}/.exec(MAIN_SRC)[0];
 	assert.match(
 		reveal,
-		/\.send\("set-answered", resolved\)/,
+		/\.send\("set-answered", resolved[,)]/,
 		"the floating question window still gets the resolved name to display",
 	);
 	assert.match(

@@ -16,6 +16,7 @@ const { WINDOW_CONFIG } = require("../shared/constants");
 const {
 	interactionBgColor,
 	isTeacher,
+	celebratesAnswer,
 	isQuestion: isQuestionType,
 	presentIndexes,
 	pollCounts,
@@ -156,9 +157,6 @@ broadcastServer.on("client-poll-closed", (correct) => {
 	state.send("poll-correct");
 	afterRandomizer(() => _questionFloat.send("set-correct"));
 });
-broadcastServer.on("client-interaction", (interactionType) => {
-	state.send("log-interaction", interactionType);
-});
 const ANSWER_FADE_MS = 300;
 function afterRandomizer(reveal) {
 	if (_randomizerFloat.fadeOutAndClose(ANSWER_FADE_MS)) {
@@ -171,10 +169,11 @@ function afterRandomizer(reveal) {
 }
 function revealAnswer(studentName, onReveal) {
 	const resolved = resolveStudentName(studentName);
+	const celebrate = celebratesAnswer(studentName);
 	floatState.questionWindowStudentAnswered = resolved;
 	afterRandomizer(() => {
 		if (onReveal) onReveal();
-		_questionFloat.send("set-answered", resolved);
+		_questionFloat.send("set-answered", resolved, celebrate);
 	});
 }
 broadcastServer.on("client-student-answered", (studentName) => {
@@ -186,6 +185,7 @@ broadcastServer.on("client-student-answered", (studentName) => {
 broadcastServer.on(
 	"client-show-student-interaction",
 	(interactionType, studentName, questionText, openedAt) => {
+		endInteractionForms();
 		const isQuestion = isQuestionType(interactionType);
 		const teacherAsked = isQuestion && isTeacher(studentName);
 		const resolved = teacherAsked ? null : resolveStudentName(studentName);
@@ -271,8 +271,32 @@ broadcastServer.on("client-dismiss-question", () => {
 	}
 });
 const interactionHolds = new Map();
+const interactionForms = new Set();
+const DESK_CLIENT = null;
+
+function syncInteractionKey() {
+	hotkeyManager.setConfirmOverride(
+		interactionForms.size ? showInteractionByKey : null,
+	);
+}
+
+function showInteractionByKey() {
+	if (interactionForms.has(DESK_CLIENT)) state.send("interaction-show");
+	else broadcastServer.broadcast({ type: "interaction-show", data: {} });
+}
+
+function endInteractionForm(clientId) {
+	if (interactionForms.delete(clientId)) syncInteractionKey();
+}
+
+function endInteractionForms() {
+	if (!interactionForms.size) return;
+	interactionForms.clear();
+	syncInteractionKey();
+}
 
 function releaseInteractionHold(clientId) {
+	endInteractionForm(clientId);
 	const release = interactionHolds.get(clientId);
 	if (!release) return;
 	interactionHolds.delete(clientId);
@@ -281,6 +305,8 @@ function releaseInteractionHold(clientId) {
 
 broadcastServer.on("client-interaction-overlay-shown", () => {
 	const clientId = broadcastServer.currentClientId;
+	interactionForms.add(clientId);
+	syncInteractionKey();
 	if (interactionHolds.has(clientId)) return;
 	interactionHolds.set(clientId, state.pause(`interaction:${clientId}`));
 	state.send("stop-auto-run");
@@ -466,7 +492,6 @@ const DESK_ACTIONS = new Set([
 	"client-student-answered",
 	"client-dismiss-question",
 	"client-question-randomize",
-	"client-interaction",
 	"client-interaction-overlay-shown",
 	"client-interaction-overlay-closed",
 	"client-show-student-interaction",
@@ -720,6 +745,7 @@ function reapplySettings() {
 
 function armConfirmKey() {
 	if (!armPopupKeys()) rearmQuestionShow();
+	syncInteractionKey();
 }
 
 function cleanup() {

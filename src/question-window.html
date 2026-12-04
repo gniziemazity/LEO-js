@@ -108,9 +108,9 @@
 			const AUTO_CLOSE_MS = 3000;
 			const FADE_MS = 600;
 
-			function celebrateAndClose() {
+			function celebrateAndClose(celebrate = true) {
 				document.getElementById("dots").style.display = "none";
-				playEffectSetting(answerEffect);
+				if (celebrate) playEffectSetting(answerEffect);
 				setTimeout(() => {
 					document.body.style.transition = `opacity ${FADE_MS}ms ease`;
 					document.body.style.opacity = "0";
@@ -118,14 +118,14 @@
 				}, AUTO_CLOSE_MS);
 			}
 
-			ipcRenderer.on("set-answered", (event, studentName) => {
+			ipcRenderer.on("set-answered", (event, studentName, celebrate) => {
 				const banner = document.getElementById("studentBanner");
 				banner.style.display = "";
 				banner.textContent = studentName
 					? `Answered by ${studentName}`
 					: "Answered";
 				banner.className = "student-banner visible";
-				celebrateAndClose();
+				celebrateAndClose(celebrate !== false);
 			});
 
 			ipcRenderer.on("set-correct", () => celebrateAndClose());

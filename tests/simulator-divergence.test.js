@@ -219,6 +219,11 @@ test("a question's banner names who answered, the teacher as Teacher", () => {
 	assert.equal(answeredByText([7, 9], lookup), "Ada, Linus");
 	assert.equal(answeredByText("9, 7", lookup), "Linus, Ada");
 	assert.equal(answeredByText([0], lookup), "Teacher");
+	assert.equal(
+		answeredByText([-1], lookup),
+		"Someone",
+		"no roster: an unnamed student",
+	);
 	assert.equal(answeredByText(null, lookup), "");
 	assert.equal(answeredByText([], lookup), "");
 });

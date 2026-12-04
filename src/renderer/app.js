@@ -24,6 +24,7 @@ const {
 	questionLogEntry,
 	pollLogEntry,
 	isQuestion,
+	celebratesAnswer,
 } = require("../shared/interaction-view");
 const { hasBlockControls } = require("../shared/blocks");
 const path = require("path");
@@ -317,10 +318,6 @@ function setupGlobalIpcListeners() {
 		uiManager.setRemotesConnected(count > 0);
 		if (!had && count > 0) lessonRenderer.broadcastLessonData();
 	});
-	ipcRenderer.on("log-interaction", (e, type) =>
-		logManager.addInteraction(type),
-	);
-
 	ipcRenderer.on("start-auto-run", () => cursorManager.startAutoRun());
 	ipcRenderer.on("stop-auto-run", () => cursorManager.stopAutoRun());
 
@@ -340,10 +337,12 @@ function setupGlobalIpcListeners() {
 				logManager.save();
 			}
 		}
-		if (studentName != null) {
+		if (celebratesAnswer(studentName)) {
 			playFireworksSound();
 		}
 	});
+
+	ipcRenderer.on("interaction-show", () => deskPopup.askByKey());
 
 	ipcRenderer.on("question-shown", () => {
 		logTeacherQuestionShown();
@@ -360,7 +359,7 @@ function setupGlobalIpcListeners() {
 		const { interactionType, studentName, openedAt, closedAt } = payload;
 		if (isQuestion(interactionType)) {
 			logManager.addInteraction(...questionLogEntry(payload));
-			if (payload.answeredBy) playFireworksSound();
+			if (celebratesAnswer(payload.answeredBy)) playFireworksSound();
 		} else if (interactionType === "providing-help") {
 			const fields = { student: studentName };
 			if (openedAt) fields.timestamp = openedAt;

@@ -1953,9 +1953,8 @@ body.side-left .popup-modal {
 }
 
 .popup-student-btn.popup-done-btn {
-	width: 100%;
 	margin-top: 8px;
-	padding: 14px;
+	padding: 14px 32px;
 	font-size: 1rem;
 	background: var(--clr-done-bg);
 	border-color: var(--clr-done-border);

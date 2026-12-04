@@ -70,6 +70,8 @@ class HotkeyManager {
 	constructor(settingsManager) {
 		this.settingsManager = settingsManager;
 		this.confirmPopupKey = null;
+		this.confirmCallback = null;
+		this.confirmOverride = null;
 		this.pasteKey = null;
 		this.remoteConnected = false;
 		this.chordLayers = new Map();
@@ -270,17 +272,37 @@ class HotkeyManager {
 	registerConfirmPopup(callback, onPaste = null) {
 		if (!state.isActive) return;
 		if (onPaste) this.registerPasteKey(onPaste);
-		const accelerator = this.settingsManager.get("hotkeys.confirmPopup");
-		if (!accelerator) return;
-		this.confirmPopupKey = accelerator;
-		if (globalShortcut.isRegistered(accelerator)) return;
-		if (!globalShortcut.register(accelerator, callback)) {
-			console.warn(`[LEO] hotkey unavailable: ${accelerator}`);
-		}
+		this.confirmCallback = callback;
+		this.holdConfirmKey();
 	}
 
 	unregisterConfirmPopup() {
 		this.unregisterPasteKey();
+		this.confirmCallback = null;
+		if (!this.confirmOverride) this.releaseConfirmKey();
+	}
+
+	setConfirmOverride(callback) {
+		this.confirmOverride = callback;
+		if (callback) this.holdConfirmKey();
+		else if (!this.confirmCallback) this.releaseConfirmKey();
+	}
+
+	holdConfirmKey() {
+		const accelerator = this.settingsManager.get("hotkeys.confirmPopup");
+		if (!accelerator) return;
+		this.confirmPopupKey = accelerator;
+		if (globalShortcut.isRegistered(accelerator)) return;
+		const pressed = () => {
+			const run = this.confirmOverride || this.confirmCallback;
+			if (run) run();
+		};
+		if (!globalShortcut.register(accelerator, pressed)) {
+			console.warn(`[LEO] hotkey unavailable: ${accelerator}`);
+		}
+	}
+
+	releaseConfirmKey() {
 		if (!this.confirmPopupKey) return;
 		globalShortcut.unregister(this.confirmPopupKey);
 		this.confirmPopupKey = null;
@@ -324,6 +346,7 @@ class HotkeyManager {
 
 	unregisterAll() {
 		globalShortcut.unregisterAll();
+		this.confirmPopupKey = null;
 		this.pasteKey = null;
 		this.chordLayers.forEach((layer) => clearTimeout(layer.timer));
 		this.chordLayers.clear();
