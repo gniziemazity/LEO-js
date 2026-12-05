@@ -183,16 +183,6 @@ http
 			return;
 		}
 
-		if (urlPath.startsWith("/src/")) {
-			const srcRoot = path.resolve(__dirname, "..", "src");
-			const srcFile = path.resolve(
-				srcRoot,
-				...urlPath.slice("/src/".length).split("/"),
-			);
-			serveUnder(res, srcRoot, srcFile, { allowDirListing: false });
-			return;
-		}
-
 		const filePath = path.join(
 			ROOT,
 			urlPath === "/" ? "index.html" : urlPath,

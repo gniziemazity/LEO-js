@@ -1,5 +1,4 @@
 const { Key } = require("@computer-use/nut-js");
-const { planName } = require("./plan-name");
 
 const NUTJS_KEY_MAPPING = {
 	"←": { key: Key.Left },
@@ -53,22 +52,8 @@ const TIMER_CONFIG = {
 	DEFAULT_MINUTES: 90,
 };
 
-function buildWindowTitle(fileName, studentCount, hasUnsaved, courseName) {
-	const baseTitle = "LEO";
-	const parts = [];
-	if (courseName && courseName.trim() !== "") parts.push(courseName.trim());
-	if (fileName && fileName.trim() !== "") parts.push(planName(fileName));
-	if (parts.length === 0) return baseTitle;
-	let title = `${baseTitle} - ${parts.join(" / ")}`;
-	if (studentCount !== null && studentCount !== undefined)
-		title += ` [${studentCount} students]`;
-	if (hasUnsaved) title += " *";
-	return title;
-}
-
 module.exports = {
 	NUTJS_KEY_MAPPING,
 	TIMER_CONFIG,
 	WINDOW_CONFIG,
-	buildWindowTitle,
 };

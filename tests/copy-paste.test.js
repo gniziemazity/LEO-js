@@ -49,7 +49,7 @@ test("pasting with nothing copied does nothing", () => {
 test("a copy is independent of the block it came from", () => {
 	const lm = manager([{ type: "comment", text: "📋 x", paste: false }]);
 	const { editor, log } = editorFor(lm);
-	assert.equal(editor.copyBlock(1), true);
+	assert.equal(editor.copyBlocks([1]), true);
 	assert.deepEqual(log, [["has-copied", true]]);
 	lm.data[1].text = "📋 changed afterwards";
 	lm.data[1].paste = true;
@@ -69,10 +69,10 @@ test("only authored blocks can be copied", () => {
 		{ type: "comment", text: "mine" },
 	]);
 	const { editor } = editorFor(lm);
-	assert.equal(editor.copyBlock(0), false, "the Starting Code slot");
-	assert.equal(editor.copyBlock(1), false, "an inherited start file");
-	assert.equal(editor.copyBlock(99), false, "out of range");
-	assert.equal(editor.copyBlock(2), true);
+	assert.equal(editor.copyBlocks([0]), false, "the Starting Code slot");
+	assert.equal(editor.copyBlocks([1]), false, "an inherited start file");
+	assert.equal(editor.copyBlocks([99]), false, "out of range");
+	assert.equal(editor.copyBlocks([2]), true);
 });
 
 test("a paste lands after the given block, selects it and saves undo first", () => {
@@ -81,7 +81,7 @@ test("a paste lands after the given block, selects it and saves undo first", () 
 		{ type: "comment", text: "second" },
 	]);
 	const { editor, ui, log } = editorFor(lm);
-	editor.copyBlock(1);
+	editor.copyBlocks([1]);
 	log.length = 0;
 	assert.equal(editor.pasteBlock(1), 2);
 	assert.deepEqual(
@@ -104,7 +104,7 @@ test("the clipboard is shared, so a block can move to another lesson", () => {
 	const one = editorFor(manager([{ type: "code", text: "x = 1" }]));
 	const other = manager([{ type: "comment", text: "there" }]);
 	const two = editorFor(other);
-	one.editor.copyBlock(1);
+	one.editor.copyBlocks([1]);
 	assert.equal(two.editor.hasCopiedBlock(), true);
 	two.editor.pasteBlock(1);
 	assert.deepEqual(other.data[2], { type: "code", text: "x = 1" });

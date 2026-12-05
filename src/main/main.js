@@ -827,10 +827,7 @@ async function createWindow() {
 	broadcastServer.updateSettings(settingsManager.getAll());
 	hotkeyManager.registerSystemShortcuts();
 	state.mainWindow.webContents.on("did-finish-load", () => {
-		state.mainWindow.webContents.send(
-			"settings-loaded",
-			settingsManager.getAll(),
-		);
+		state.send("settings-loaded", settingsManager.getAll());
 		autoPilot.sync();
 		showEditorTipOnce();
 		if (pendingOpenFile) {
@@ -903,12 +900,9 @@ function _extractLeoPath(argv) {
 
 function _sendOpenPath(filePath) {
 	if (COURSE_FILE_RE.test(filePath)) {
-		state.mainWindow.webContents.send(
-			"open-course-path",
-			path.dirname(filePath),
-		);
+		state.send("open-course-path", path.dirname(filePath));
 	} else {
-		state.mainWindow.webContents.send("open-plan-file", filePath);
+		state.send("open-plan-file", filePath);
 	}
 }
 

@@ -289,10 +289,6 @@ class LessonManager {
 		return { floor, sorted };
 	}
 
-	canRemoveBlock(index) {
-		return this.canRemoveBlocks([index]);
-	}
-
 	canRemoveBlocks(indices) {
 		const set = this._authoredSet(indices);
 		if (!set) return false;
@@ -307,10 +303,6 @@ class LessonManager {
 		return true;
 	}
 
-	canMoveBlock(index, delta) {
-		return this.canMoveBlocks([index], delta);
-	}
-
 	canMoveBlocks(indices, delta) {
 		const set = this._authoredSet(indices);
 		if (!set) return false;
@@ -319,10 +311,6 @@ class LessonManager {
 			sorted[0] + delta >= floor &&
 			sorted[sorted.length - 1] + delta < this.data.length
 		);
-	}
-
-	moveBlock(index, delta) {
-		return this.moveBlocks([index], delta);
 	}
 
 	moveBlocks(indices, delta) {

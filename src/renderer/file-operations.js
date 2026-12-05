@@ -1,6 +1,6 @@
 const { ipcRenderer } = require("electron");
 const path = require("path");
-const { buildWindowTitle } = require("../shared/constants");
+const { buildWindowTitle } = require("../shared/plan-name");
 const LessonManager = require("./lesson-manager");
 const InteractionView = require("../shared/interaction-view");
 

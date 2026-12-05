@@ -264,7 +264,6 @@ function setNameProgressHandler(fn) {
 }
 
 module.exports = {
-	PAUSING_POPUPS,
 	enterPopup,
 	endPopup,
 	confirmPopup,

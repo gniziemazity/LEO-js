@@ -264,7 +264,7 @@ class HotkeyManager {
 	registerEscapeForAutoRun() {
 		if (!globalShortcut.isRegistered("Escape")) {
 			globalShortcut.register("Escape", () => {
-				state.mainWindow.webContents.send("stop-auto-run");
+				state.send("stop-auto-run");
 			});
 		}
 	}

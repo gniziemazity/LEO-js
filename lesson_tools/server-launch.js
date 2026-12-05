@@ -83,4 +83,4 @@ function ensureServer({ env = process.env } = {}, cb) {
 	});
 }
 
-module.exports = { PORT, SERVER_FILE, serverStamp, probeServer, ensureServer };
+module.exports = { PORT, serverStamp, ensureServer };

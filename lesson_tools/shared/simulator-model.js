@@ -259,11 +259,8 @@ function autoDedent(state, ch, ts = 0) {
 	if (isCloser && !/^[ \t]*$/.test(before)) return;
 	if (!before) return;
 
-	let newBefore;
-	if (before.startsWith("\t")) newBefore = before.slice(1);
-	else if (before.startsWith("    ")) newBefore = before.slice(4);
-	else if (before.startsWith("  ")) newBefore = before.slice(2);
-	else return;
+	const newBefore = dedentOneStep(before);
+	if (newBefore === before) return;
 
 	const n = before.length - newBefore.length;
 	const savedCursor = state.cursor;
@@ -713,7 +710,6 @@ if (typeof module !== "undefined" && module.exports) {
 		IGNORED_CHARS,
 		PAUSE_CHAR,
 		isMoveToFile,
-		PAUSE_MS,
 		HTML_VOID_TAGS,
 		lineStartAt,
 		lineEndAt,
@@ -725,6 +721,5 @@ if (typeof module !== "undefined" && module.exports) {
 		applyAtomicText,
 		isLiteralCodeInsert,
 		expandEvents,
-		noteIcon,
 	};
 }

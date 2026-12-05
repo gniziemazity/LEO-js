@@ -79,12 +79,6 @@ function _flashSaved(editsCount) {
 	}, 1500);
 }
 
-function _xmlEscape(s) {
-	return String(s).replace(/[&<>"]/g, (c) =>
-		c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;",
-	);
-}
-
 function _xmlSpaceAttr(s) {
 	return /^\s|\s$|\n/.test(s) ? ' xml:space="preserve"' : "";
 }
@@ -170,7 +164,7 @@ function _patchSheetXml(xml, edits) {
 				} else if (numMatch) {
 					newCell = `<c r="${e.ref}"${styleAttr}><v>${v.replace(",", ".")}</v></c>`;
 				} else {
-					newCell = `<c r="${e.ref}"${styleAttr} t="inlineStr"><is><t${_xmlSpaceAttr(v)}>${_xmlEscape(v)}</t></is></c>`;
+					newCell = `<c r="${e.ref}"${styleAttr} t="inlineStr"><is><t${_xmlSpaceAttr(v)}>${escAttr(v)}</t></is></c>`;
 				}
 				if (existing) {
 					newBody = newBody.replace(cellRe, newCell);

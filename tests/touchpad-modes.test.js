@@ -634,11 +634,6 @@ test("the top bar sits above the pad and every popup, so its buttons stay pressa
 		bar < z(/\.mode-side-btns \{[^}]*?z-index: (\d+);/),
 		"below the side buttons",
 	);
-	assert.equal(
-		/#mobile-header\.above-pad[^{]*\{\s*z-index: 2001/.test(CSS),
-		false,
-		"the guard that tucked the bar under a lifted popup is gone: the bar is now visible, not hidden",
-	);
 });
 
 test("a popup keeps its content clear of the bar, on whichever edge the bar is", () => {

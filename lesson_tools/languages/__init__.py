@@ -35,16 +35,6 @@ def get_profile(ext_or_id: str) -> Optional[dict]:
     return None
 
 
-def all_extensions() -> list:
-    _load()
-    return sorted(_ext_to_id.keys())
-
-
-def extension_to_id(ext: str) -> Optional[str]:
-    _load()
-    return _ext_to_id.get((ext or "").lower())
-
-
 def detect_language_from_lesson_file(path: Optional[str]) -> Optional[str]:
     if not path:
         return None

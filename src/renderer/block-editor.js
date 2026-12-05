@@ -30,10 +30,6 @@ class BlockEditor {
 		return newBlockIdx;
 	}
 
-	copyBlock(index) {
-		return this.copyBlocks([index]);
-	}
-
 	copyBlocks(indices) {
 		const blocks = indices.map((i) => this.lessonManager.getBlock(i));
 		if (!blocks.length || !blocks.every(hasBlockControls)) return false;
@@ -66,13 +62,6 @@ class BlockEditor {
 		this.uiManager.refocusBlock(blockIdx);
 	}
 
-	removeBlock(index) {
-		const blockIdx =
-			index === undefined ? this.uiManager.getSelectedBlockIndex() : index;
-		if (blockIdx === null) return;
-		this.removeBlocks([blockIdx]);
-	}
-
 	removeBlocks(indices) {
 		if (!this.lessonManager.canRemoveBlocks(indices)) return;
 
@@ -85,10 +74,6 @@ class BlockEditor {
 			this.uiManager.selectBlock(Math.max(0, Math.min(...indices) - 1));
 		}
 		this.lessonRenderer.render();
-	}
-
-	moveBlock(index, delta) {
-		this.moveBlocks([index], delta);
 	}
 
 	moveBlocks(indices, delta) {

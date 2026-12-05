@@ -2,8 +2,6 @@ import unittest
 from pathlib import Path
 
 from languages import (
-    all_extensions,
-    extension_to_id,
     get_profile,
     should_auto_dedent_on_char,
     should_decrease_on_line,
@@ -40,29 +38,20 @@ class TestLanguageProfiles(unittest.TestCase):
         self.assertEqual(set(get_profile("javascript")["builtins"]), _EXPECTED_JS_BUILTINS)
 
     def test_extension_lookup_case_insensitive(self):
-        self.assertEqual(extension_to_id(".js"), "javascript")
-        self.assertEqual(extension_to_id(".JS"), "javascript")
-        self.assertEqual(extension_to_id(".CSS"), "css")
-        self.assertEqual(extension_to_id(".html"), "html")
-        self.assertEqual(extension_to_id(".htm"), "html")
-        self.assertEqual(extension_to_id(".txt"), "plaintext")
-        self.assertIsNone(extension_to_id(".unknown"))
-        self.assertIsNone(extension_to_id(""))
+        self.assertEqual(get_profile(".js")["id"], "javascript")
+        self.assertEqual(get_profile(".JS")["id"], "javascript")
+        self.assertEqual(get_profile(".CSS")["id"], "css")
+        self.assertEqual(get_profile(".html")["id"], "html")
+        self.assertEqual(get_profile(".htm")["id"], "html")
+        self.assertEqual(get_profile(".txt")["id"], "plaintext")
+        self.assertIsNone(get_profile(".unknown"))
+        self.assertIsNone(get_profile(""))
 
     def test_get_profile_by_id_or_extension(self):
         self.assertIs(get_profile("javascript"), get_profile(".js"))
         self.assertIs(get_profile("html"), get_profile(".html"))
         self.assertIs(get_profile("html"), get_profile(".htm"))
         self.assertIs(get_profile("css"), get_profile(".css"))
-
-    def test_all_extensions(self):
-        self.assertEqual(set(all_extensions()),
-                         {".js", ".ts", ".tsx", ".css", ".html", ".htm", ".txt",
-                          ".py", ".json"})
-
-    def test_html_void_tags_match_lv_constants(self):
-        from utils.lv_constants import HTML_VOID_TAGS
-        self.assertEqual(set(get_profile("html")["voidTags"]), HTML_VOID_TAGS)
 
     def test_html_embedded_tags_declared(self):
         prof = get_profile("html")
@@ -159,12 +148,8 @@ class TestPythonProfile(unittest.TestCase):
         self.assertEqual(prof["extensions"], [".py"])
 
     def test_python_extension_lookup(self):
-        self.assertEqual(extension_to_id(".py"), "python")
-        self.assertEqual(extension_to_id(".PY"), "python")
+        self.assertEqual(get_profile(".PY")["id"], "python")
         self.assertIs(get_profile(".py"), get_profile("python"))
-
-    def test_python_in_all_extensions(self):
-        self.assertIn(".py", all_extensions())
 
     def test_python_keywords_include_def_class(self):
         prof = get_profile("python")
@@ -236,102 +221,6 @@ class TestPythonProfile(unittest.TestCase):
         self.assertEqual(text[starts[1]:ends[1]], "# bottom")
 
 
-class TestTypeScriptProfile(unittest.TestCase):
-    def test_typescript_profile_loads(self):
-        prof = get_profile("typescript")
-        self.assertIsNotNone(prof)
-        self.assertEqual(prof["id"], "typescript")
-        self.assertEqual(prof["extensions"], [".ts", ".tsx"])
-
-    def test_typescript_extension_lookup(self):
-        self.assertEqual(extension_to_id(".ts"), "typescript")
-        self.assertEqual(extension_to_id(".TS"), "typescript")
-        self.assertEqual(extension_to_id(".tsx"), "typescript")
-        self.assertIs(get_profile(".ts"), get_profile("typescript"))
-
-    def test_typescript_keeps_every_javascript_word(self):
-        js = get_profile("javascript")
-        ts = get_profile("typescript")
-        self.assertTrue(set(js["keywords"]) <= set(ts["keywords"]))
-        self.assertTrue(set(js["builtins"]) <= set(ts["builtins"]))
-
-    def test_typescript_shares_the_javascript_rules(self):
-        js = get_profile("javascript")
-        ts = get_profile("typescript")
-        for key in ("comments", "strings", "identifierRe", "numberRe", "indent"):
-            self.assertEqual(ts[key], js[key], key)
-
-    def test_typescript_keywords_include_the_type_system(self):
-        prof = get_profile("typescript")
-        for kw in ("interface", "type", "enum", "implements", "readonly",
-                   "public", "private", "protected", "abstract", "declare",
-                   "namespace", "as", "satisfies", "keyof", "infer"):
-            self.assertIn(kw, prof["keywords"], kw)
-
-    def test_typescript_builtins_include_the_primitive_types(self):
-        prof = get_profile("typescript")
-        for bi in ("string", "number", "boolean", "any", "unknown", "never",
-                   "Record", "Partial", "Omit"):
-            self.assertIn(bi, prof["builtins"], bi)
-
-    def test_typescript_comment_detection(self):
-        from languages import comment_ranges
-        prof = get_profile(".ts")
-        text = "const x: number = 1;  // the answer"
-        starts, ends = comment_ranges(prof, text)
-        self.assertEqual(len(starts), 1)
-        self.assertEqual(text[starts[0]:ends[0]], "// the answer")
-
-    def test_typescript_comment_detection_via_sm(self):
-        from utils.similarity_measures import _comment_ranges
-        text = "// top\ntype Id = string;\n/* bottom */"
-        starts, ends = _comment_ranges(text, ".ts")
-        self.assertEqual(len(starts), 2)
-        self.assertEqual(text[starts[0]:ends[0]], "// top")
-        self.assertEqual(text[starts[1]:ends[1]], "/* bottom */")
-
-    def test_typescript_brace_indent_rules(self):
-        prof = get_profile(".ts")
-        self.assertTrue(should_increase_after(prof, "interface User {"))
-        self.assertTrue(should_decrease_on_line(prof, "}"))
-        self.assertFalse(should_increase_after(prof, "const x: number = 1;"))
-
-
-class TestJsonProfile(unittest.TestCase):
-
-    def test_json_profile_loads(self):
-        prof = get_profile("json")
-        self.assertIsNotNone(prof)
-        self.assertEqual(prof["id"], "json")
-        self.assertEqual(prof["extensions"], [".json"])
-
-    def test_json_extension_lookup(self):
-        self.assertEqual(extension_to_id(".json"), "json")
-        self.assertEqual(extension_to_id(".JSON"), "json")
-        self.assertIs(get_profile(".json"), get_profile("json"))
-
-    def test_json_has_no_comments(self):
-        from languages import comment_ranges
-        prof = get_profile(".json")
-        text = '{"a": 1} // not a comment\n/* nor this */'
-        starts, ends = comment_ranges(prof, text)
-        self.assertEqual(starts, [])
-        self.assertEqual(ends, [])
-
-    def test_json_brace_indent_rules(self):
-        prof = get_profile(".json")
-        self.assertTrue(should_increase_after(prof, '{'))
-        self.assertTrue(should_increase_after(prof, '"items": ['))
-        self.assertTrue(should_decrease_on_line(prof, '}'))
-        self.assertTrue(should_decrease_on_line(prof, ']'))
-        self.assertFalse(should_increase_after(prof, '"a": 1,'))
-
-    def test_json_literals_are_keywords(self):
-        prof = get_profile("json")
-        for kw in ("true", "false", "null"):
-            self.assertIn(kw, prof["keywords"], kw)
-
-
 class TestMoveToFileClassification(unittest.TestCase):
 
     def test_any_extension_is_a_file_target(self):
@@ -349,44 +238,6 @@ class TestMoveToFileClassification(unittest.TestCase):
         from utils.folder_utils import move_to_file_ext
         self.assertEqual(move_to_file_ext("Data.JSON"), ".json")
         self.assertIsNone(move_to_file_ext("MAIN"))
-
-    def test_json_target_expands_to_a_file_switch(self):
-        from utils.lv_expand import expand_events
-        micro = expand_events([{"move_to": "data.json", "timestamp": 0}])
-        self.assertEqual([(m[0], m[1]) for m in micro],
-                         [("switch_file", "data.json")])
-
-
-class TestPythonReconstruction(unittest.TestCase):
-    """Phase 5: synthesize a Python keylog and verify reconstruction."""
-
-    def _events(self, chars: str) -> list:
-        events = [{"move_to": "main.py", "timestamp": 0}]
-        ts = 0
-        for c in chars:
-            ts += 10
-            events.append({"char": c, "timestamp": ts})
-        return events
-
-    def test_python_indent_after_colon(self):
-        from utils.lv_editor import _replay_headless_multi
-        events = self._events("def foo():↩return 1")
-        editors = _replay_headless_multi(events)
-        text = editors["main.py"].get_text()
-        self.assertEqual(text, "def foo():\n\treturn 1")
-
-    def test_python_dedent_on_else(self):
-        from utils.lv_editor import _replay_headless_multi
-        events = self._events("if x:↩return↩⌦")
-        editors = _replay_headless_multi(events)
-        self.assertIn("main.py", editors)
-
-    def test_python_hash_comment_is_not_string(self):
-        from utils.lv_editor import _replay_headless_multi
-        events = self._events("x = 1  # hi")
-        editors = _replay_headless_multi(events)
-        text = editors["main.py"].get_text()
-        self.assertEqual(text, "x = 1  # hi")
 
 
 class TestLessonFileLanguageDetection(unittest.TestCase):

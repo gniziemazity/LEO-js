@@ -1,7 +1,6 @@
 import json
 import os
 import re
-import random
 import tempfile
 import unicodedata
 import unittest
@@ -66,28 +65,15 @@ _requires_corpus = unittest.skipUnless(
 
 
 class TestCorpusPresent(unittest.TestCase):
-    """Say out loud when the fixture corpus is missing.
-
-    lesson_tools/test is gitignored, so a fresh clone has no corpus. The
-    reconstruction and token classes are decorated with @_requires_corpus and
-    do report as skipped, but _attach_parity_tests and
-    _attach_replay_parity_tests never *create* their methods without it - so
-    the run used to come back green with a quietly smaller test count and no
-    hint that the two cross-language parity suites had not run at all.
-    """
-
-    @_requires_corpus
-    def test_corpus_is_available(self):
-        self.assertTrue(_HAS_CORPUS)
-
     def test_parity_suites_were_attached(self):
         if not _HAS_CORPUS:
             self.skipTest(
-                'fixture corpus absent, so TestJsPythonParity and '
-                'TestJsReplayParity have NO test methods - the JS/Python '
-                'byte-parity checks did not run'
+                'fixture corpus absent, so TestJsPythonParity, '
+                'TestJsReplayParity, TestCorrection and TestCuratedSanity '
+                'have NO test methods - none of them ran'
             )
-        for cls in (TestJsPythonParity, TestJsReplayParity):
+        for cls in (TestJsPythonParity, TestJsReplayParity,
+                    TestCorrection, TestCuratedSanity):
             methods = [m for m in dir(cls) if m.startswith('test_')]
             self.assertTrue(methods, cls.__name__ + ' has no test methods')
 
@@ -98,25 +84,16 @@ from utils.similarity_measures import (
     reconstruct_tokens_from_keylog_full,
 )
 from utils.token_log import (
-    _apply_star_post_pass,
-    _apply_insert_at_to_unpaired_missings,
     _assemble_diff_marks,
     _build_git_diff_marks,
     _build_lcs_token_diff_marks,
-    _build_leo_diff_marks,
-    _CONTEXT_MATCH_THRESHOLD,
     _parse_teacher_tokens,
-    _read_text_normalized,
-    _remap_marks_to_utf16,
     _split_tokens_by_comment,
     _strip_internal_fields,
     _structural_diff_summary,
     _structural_form,
-    _SWAP_TOKEN_SIM_WEIGHT,
     _validate_curated_schema,
 )
-from utils.token_log_leo import _split_real_and_ghost_assignments
-from utils.token_log_starpass import _swap_pair_score
 
 
 def _load_events(log_path: Path) -> list:
@@ -132,38 +109,6 @@ def _load_lesson_file(log_path: Path):
 def _load_json(path: Path):
     with open(path, encoding='utf-8') as f:
         return json.load(f)
-
-
-class TestStarPassHelpers(unittest.TestCase):
-    def test_swap_pair_score_identical_tokens_full_bonus(self):
-        self.assertAlmostEqual(
-            _swap_pair_score('border', 'border', 0.5),
-            0.5 + _SWAP_TOKEN_SIM_WEIGHT,
-        )
-
-    def test_swap_pair_score_disjoint_tokens_no_bonus(self):
-        self.assertAlmostEqual(_swap_pair_score('a', 'b', 0.5), 0.5)
-
-    def test_swap_pair_score_typo_partial_bonus(self):
-        score = _swap_pair_score('border', 'boder', 0.5)
-        self.assertGreater(score, 0.5)
-        self.assertLess(score, 0.5 + _SWAP_TOKEN_SIM_WEIGHT)
-
-    def test_split_assignments_real_vs_ghost(self):
-        pairs = [(0, 0), (1, 2), (2, 3)]
-        sim = [
-            [0.0, 0.0, 0.0, 0.0],
-            [0.0, 0.0, _CONTEXT_MATCH_THRESHOLD, 0.0],
-            [0.0, 0.0, 0.0, _CONTEXT_MATCH_THRESHOLD - 0.1],
-        ]
-        real, ghost = _split_real_and_ghost_assignments(pairs, 2, sim)
-        self.assertEqual(real, [(0, 0)])
-        self.assertEqual(ghost, [(1, 0)])
-
-    def test_split_assignments_empty_matrix_drops_ghost(self):
-        real, ghost = _split_real_and_ghost_assignments([(0, 2)], 2, [])
-        self.assertEqual(real, [])
-        self.assertEqual(ghost, [])
 
 
 def _parse_tokens_file(path: Path):
@@ -419,104 +364,6 @@ class TestChessStudent35Tokens(_StudentBase, unittest.TestCase):
     tokens_file         = _student_tokens('chess', '35')
 
 
-def _shuffle_non_comment_tokens(text: str, seed: int) -> str:
-    nc, _ = _split_tokens_by_comment(text)
-    if len(nc) <= 1:
-        return text
-    new_texts = [tok for _, tok in nc]
-    random.Random(seed).shuffle(new_texts)
-    return '\n'.join(new_texts)
-
-
-def _to_utf16_units(s: str):
-    out = []
-    for ch in s:
-        o = ord(ch)
-        if o > 0xFFFF:
-            o -= 0x10000
-            out.extend((0xD800 + (o >> 10), 0xDC00 + (o & 0x3FF)))
-        else:
-            out.append(o)
-    return out
-
-
-class TestUtf16OffsetRemap(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls._tmp = tempfile.TemporaryDirectory()
-        root = Path(cls._tmp.name)
-        t = root / 'teacher'; t.mkdir()
-        s = root / 'student'; s.mkdir()
-        teacher_src = (
-            'const moto = "\U0001F3CD️";\n'
-            'const count = 50;\n'
-            'let speed = slider.value;\n'
-        )
-        student_src = (
-            'const moto = "\U0001F3CD️";\n'
-            'const count = 100;\n'
-            'let velocity = box.value;\n'
-        )
-        (t / 'script.js').write_text(teacher_src, encoding='utf-8')
-        (s / 'script.js').write_text(student_src, encoding='utf-8')
-        cls.tf = {'script.js': t / 'script.js'}
-        cls.sf = {'script.js': s / 'script.js'}
-
-    @classmethod
-    def tearDownClass(cls):
-        cls._tmp.cleanup()
-
-    def _count_mis_sliced(self, diff_marks):
-        bad = 0
-        for files, side in ((self.tf, 'teacher_files'), (self.sf, 'student_files')):
-            for fname, marks in (diff_marks.get(side) or {}).items():
-                units = _to_utf16_units(_read_text_normalized(files[fname]))
-                for m in marks or []:
-                    if units[m['start']:m['end']] != _to_utf16_units(m['token']):
-                        bad += 1
-        return bad
-
-    def _build(self, build_fn):
-        res = build_fn(self.tf, self.sf)
-        tmarks, smarks, score = res[0], res[1], res[2]
-        aligns = res[3] if len(res) > 3 else None
-        lmarks = res[4] if len(res) > 4 else None
-        dm = _assemble_diff_marks('m', tmarks, smarks, score,
-                                  alignments=aligns, line_marks=lmarks)
-        _apply_insert_at_to_unpaired_missings(
-            dm.get('teacher_files', {}), dm.get('student_files', {}),
-            self.tf, self.sf,
-        )
-        _strip_internal_fields(dm)
-        return dm
-
-    def test_codepoint_offsets_break_then_remap_fixes(self):
-        for fn, name in ((_build_git_diff_marks, 'git'),
-                         (_build_lcs_token_diff_marks, 'lcs')):
-            with self.subTest(method=name):
-                dm = self._build(fn)
-                self.assertGreater(
-                    self._count_mis_sliced(dm), 0,
-                    f'{name}: expected raw code-point offsets to mis-slice '
-                    'past the emoji (test would be meaningless otherwise)',
-                )
-                _remap_marks_to_utf16(dm, self.tf, self.sf)
-                self.assertEqual(
-                    self._count_mis_sliced(dm), 0,
-                    f'{name}: remap should make every mark slice correctly '
-                    'in UTF-16 space',
-                )
-
-    def test_leo_already_utf16(self):
-        res = _build_leo_diff_marks(self.tf, self.sf)
-        dm = _assemble_diff_marks('leo_star', res[0], res[1], res[2])
-        _strip_internal_fields(dm)
-        self.assertEqual(
-            self._count_mis_sliced(dm), 0,
-            'LEO already emits UTF-16 offsets (via _colors_to_position_marks)',
-        )
-
-
 class TestEffectiveReferenceDir(unittest.TestCase):
     def _checker(self, root: Path):
         from utils.sim_check import CodeSimilarityChecker
@@ -559,172 +406,6 @@ class TestEffectiveReferenceDir(unittest.TestCase):
             (root / 'correct' / 'index.html').write_text('x', encoding='utf-8')
             (root / 'start' / 'notes.txt').write_text('not code', encoding='utf-8')
             self.assertEqual(self._checker(root)._effective_reference_dir().name, 'correct')
-
-
-class TestAssignmentCommentColumn(unittest.TestCase):
-    def _checker(self):
-        from utils.sim_check import CodeSimilarityChecker
-        c = CodeSimilarityChecker.__new__(CodeSimilarityChecker)
-        c.required_items = []
-        c.not_expected_items = []
-        return c
-
-    def test_assignment_remarks_include_sim_c_columns(self):
-        cols = self._checker()._remarks_columns(is_assignment=True, present_lang_exts=[])
-        by_key = {col.key: col for col in cols}
-        self.assertEqual(by_key['sim_c'].header, 'Sim (C)')
-        self.assertEqual(by_key['sim_c_t'].header, 'Sim (C) Desc')
-        self.assertFalse(by_key['sim_c'].hidden)
-        self.assertTrue(by_key['sim_c_t'].hidden)
-        keys = [col.key for col in cols]
-        self.assertEqual(keys.index('sim_c'), keys.index('sim_t') + 1)
-
-    def test_lesson_remarks_have_no_sim_c(self):
-        keys = [col.key for col in self._checker()._remarks_columns(False, [])]
-        self.assertNotIn('sim_c', keys)
-        self.assertNotIn('sim_c_t', keys)
-
-    def test_per_basis_comment_info_extra_minus_teacher(self):
-        marks = {
-            'teacher_files': {'a.js': [
-                {'label': 'comment', 'token': 'hello'},
-                {'label': 'comment', 'token': 'world'},
-                {'label': 'missing', 'token': 'x'},
-            ]},
-            'student_files': {'a.js': [
-                {'label': 'comment', 'token': 'hello'},
-                {'label': 'comment', 'token': 'mine'},
-                {'label': 'comment', 'token': 'mine'},
-                {'label': 'extra', 'token': 'y'},
-            ]},
-        }
-        pct, desc, items = self._checker()._per_basis_comment_info(marks)
-        self.assertEqual(desc.count('+'), 2)
-        self.assertIn('+mine (00:00:00)', desc)
-        self.assertIn('-world', desc)
-        self.assertEqual(len(items), 3)
-        self.assertEqual(pct, 0.0)
-
-    def test_per_basis_comment_info_blank_pct_when_no_teacher_comments(self):
-        marks = {
-            'teacher_files': {},
-            'student_files': {'a.js': [{'label': 'comment', 'token': 'note'}]},
-        }
-        pct, desc, _items = self._checker()._per_basis_comment_info(marks)
-        self.assertEqual(pct, '')
-        self.assertEqual(desc, '+note (00:00:00)')
-
-    def test_per_basis_comment_info_none_without_marks(self):
-        c = self._checker()
-        self.assertIsNone(c._per_basis_comment_info({}))
-        self.assertIsNone(c._per_basis_comment_info(None))
-
-
-@_requires_corpus
-class TestLEOCountForcedBlindSpot(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls._tmp = tempfile.TemporaryDirectory()
-        tmp_root = Path(cls._tmp.name)
-
-        teacher_path = _reconstructed('wall')
-        text = teacher_path.read_text(encoding='utf-8')
-
-        identical_path = tmp_root / 'identical.html'
-        identical_path.write_text(text, encoding='utf-8')
-
-        shuffled_path = tmp_root / 'shuffled.html'
-        shuffled_path.write_text(_shuffle_non_comment_tokens(text, seed=42),
-                                  encoding='utf-8')
-
-        cls.teacher_files  = {teacher_path.name: teacher_path}
-        cls.identical_files = {teacher_path.name: identical_path}
-        cls.shuffled_files  = {teacher_path.name: shuffled_path}
-        cls.events = _load_events(_keylog('wall'))
-
-    @classmethod
-    def tearDownClass(cls):
-        cls._tmp.cleanup()
-
-    def _score(self, builder, student_files):
-        return builder(self.teacher_files, student_files)[2]
-
-    def test_baseline_identical_student_scores_100_for_all_methods(self):
-        for builder, name in [
-            (_build_leo_diff_marks,        'leo_star'),
-            (_build_lcs_token_diff_marks,  'lcs'),
-            (_build_git_diff_marks,        'git'),
-        ]:
-            with self.subTest(method=name):
-                self.assertEqual(
-                    self._score(builder, self.identical_files), 100.0,
-                    f'{name} should score 100% on identical student',
-                )
-
-    def test_leo_score_unchanged_by_shuffle(self):
-        score = self._score(_build_leo_diff_marks, self.shuffled_files)
-        self.assertEqual(
-            score, 100.0,
-            'LEO is count-forced — shuffling preserves per-token counts '
-            'so every token-type Hungarian fills every slot, no missing/'
-            f'extra emitted, score stays at 100%. Got {score}.',
-        )
-
-    def test_position_sensitive_methods_drop_after_shuffle(self):
-        for builder, name in [
-            (_build_lcs_token_diff_marks, 'lcs'),
-            (_build_git_diff_marks,       'git'),
-        ]:
-            with self.subTest(method=name):
-                score = self._score(builder, self.shuffled_files)
-                self.assertLess(
-                    score, 100.0,
-                    f'{name} should fall below 100% on a shuffled student '
-                    f'(it is position-sensitive); got {score}',
-                )
-
-    def test_leo_star_deviates_slightly_under_shuffle(self):
-        result = _build_leo_diff_marks(
-            self.teacher_files, self.shuffled_files, events=self.events,
-        )
-        t, s, score, alignments, line_marks, n_total, leo_assignments = result
-        diff = _assemble_diff_marks(
-            'leo_star', t, s, score, alignments, line_marks, leo_assignments,
-        )
-        _apply_star_post_pass(
-            diff, self.events, self.shuffled_files,
-            teacher_files=self.teacher_files,
-        )
-        n_missing = sum(
-            1 for marks in diff['teacher_files'].values()
-            for m in marks if m.get('label') == 'missing'
-        )
-        n_ghost_extra = sum(
-            1 for marks in diff['student_files'].values()
-            for m in marks if m.get('label') == 'ghost_extra'
-        )
-        n_extra_unpaired = sum(
-            1 for marks in diff['student_files'].values()
-            for m in marks
-            if m.get('label') == 'extra' and not m.get('paired_with')
-        )
-        score_star = round(
-            max(0.0, (n_total - n_missing - n_ghost_extra - n_extra_unpaired) / n_total * 100), 1,
-        )
-        self.assertLess(
-            score_star, 100.0,
-            'LEO* should be < 100% under shuffle: Phase 1 joint Hungarian '
-            'with ghosts can pull real teachers out of pairing; '
-            f'got {score_star} (n_missing={n_missing}, '
-            f'n_ghost_extra={n_ghost_extra}, '
-            f'n_extra_unpaired={n_extra_unpaired}).',
-        )
-        self.assertGreater(
-            score_star, 95.0,
-            'LEO* should still be very high under shuffle (the count-forced '
-            'Hungarian still pairs the vast majority of tokens); '
-            f'got {score_star}.',
-        )
 
 
 def _reconstruct_tokens_from_marks(
@@ -1444,7 +1125,7 @@ def _parse_lesson_stats_csv(csv_text: str) -> Dict[str, str]:
                      'node executable or _parity_runner.js not available')
 class TestGlyphTableParity(unittest.TestCase):
     _NAMES = ('CURSOR_MOVES,SHIFT_CURSOR_MOVES,IGNORED_CHARS,CHAR_REPLACEMENTS,'
-              'BACKSPACE_CHARS,DELETE_FWRD_CHARS,PAGE_LINES,PAUSE_CHAR,PAUSE_MS,'
+              'BACKSPACE_CHARS,DELETE_FWRD_CHARS,PAGE_LINES,PAUSE_CHAR,'
               'DELETE_LINE_CHAR')
 
     def _js(self, expr):
@@ -1493,58 +1174,9 @@ class TestGlyphTableParity(unittest.TestCase):
         self.assertEqual(self._js('m.PAGE_LINES'), PAGE_LINES)
 
     def test_pause_and_delete_line_match(self):
-        from utils.lv_constants import PAUSE_CHAR, PAUSE_MS, DELETE_LINE_CHAR
+        from utils.lv_constants import PAUSE_CHAR, DELETE_LINE_CHAR
         self.assertEqual(self._js('m.PAUSE_CHAR'), PAUSE_CHAR)
-        self.assertEqual(self._js('m.PAUSE_MS'), PAUSE_MS)
         self.assertEqual(self._js('m.DELETE_LINE_CHAR'), DELETE_LINE_CHAR)
-
-
-class TestExpandEventsParity(unittest.TestCase):
-    EVENTS = [
-        {"move_to": "DEV", "timestamp": 0},
-        {"char": "a", "timestamp": 10},
-        {"switch_editor": "main", "timestamp": 20},
-        {"char": "b", "timestamp": 30},
-        {"move_to": "style.css", "timestamp": 40},
-        {"char": "c", "timestamp": 55},
-        {"move_to": "notes.md", "timestamp": 60},
-        {"code_insert": "x=1", "timestamp": 70},
-        {"anchor": "3", "timestamp": 80},
-        {"move": "3", "timestamp": 90},
-        {"jump_to": "3", "timestamp": 100},
-        {"move_to": "MAIN", "timestamp": 110},
-        {"note": "Explain the loop", "note_kind": "note", "timestamp": 115},
-        {"note": "Predict the output?", "note_kind": "question", "timestamp": 120},
-        {"note": "Go to Dev Tools: run it", "note_kind": "go-to", "timestamp": 130},
-        {"move_to": "DEV", "timestamp": 130},
-        {"note": "No kind given", "timestamp": 140},
-        {"note": "A null kind", "note_kind": None, "timestamp": 141},
-        {"note": "https://visualgo.net/en/sorting", "note_kind": "web", "pin": True, "timestamp": 145},
-        {"note": "flex.webp", "note_kind": "image", "timestamp": 146},
-        {"move_to": "MAIN", "timestamp": 150},
-        {"move_to": "7", "timestamp": 900000},
-        {"char": "d", "timestamp": 900010},
-    ]
-
-    def _js(self):
-        import subprocess
-        shared = Path(__file__).parent / 'shared'
-        runner = (
-            "const fs=require('fs');"
-            "const src=['text-state.js','simulator-model.js']"
-            ".map(f=>fs.readFileSync(%r+'/'+f,'utf-8')).join(String.fromCharCode(10));"
-            "const m=new Function('window','module',src+';return {expandEvents};')({},undefined);"
-            "console.log(JSON.stringify(m.expandEvents(%s)));"
-        ) % (str(shared).replace(chr(92), '/'), json.dumps(self.EVENTS))
-        out = subprocess.run(['node', '-e', runner], capture_output=True,
-                             text=True, encoding='utf-8')
-        self.assertEqual(out.returncode, 0, out.stderr)
-        return json.loads(out.stdout)
-
-    def test_same_micro_steps(self):
-        from utils.lv_expand import expand_events
-        py = [list(step) for step in expand_events(self.EVENTS)]
-        self.assertEqual(py, self._js())
 
 
 class TestMethodRegistryParity(unittest.TestCase):

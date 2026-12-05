@@ -26,11 +26,6 @@ let _diffMissingLangColor =
 	typeof localStorage === "undefined" ||
 	localStorage.getItem("diff-missing-lang-color") !== "off";
 
-const DIFF_MODE_OPTIONS = REMARKS_BASES.map((b) => ({
-	key: b.key,
-	label: b.label,
-}));
-
 const CLEAR_DIFF_KEY = "__clear__";
 
 function _refreshModeSelect() {
@@ -40,17 +35,13 @@ function _refreshModeSelect() {
 	const availableKeys = new Set(Object.keys(_allMarks));
 	modeSelect.innerHTML = "";
 
-	const knownKeys = new Set(DIFF_MODE_OPTIONS.map((o) => o.key));
+	const knownKeys = new Set(REMARKS_BASES.map((o) => o.key));
 	const customDefs = [...availableKeys]
 		.filter((k) => !knownKeys.has(k))
 		.sort((a, b) => a.localeCompare(b))
 		.map((k) => ({ key: k, label: k }));
-	const curatedDefs = DIFF_MODE_OPTIONS.filter((o) =>
-		CURATED_MODES.has(o.key),
-	);
-	const methodDefs = DIFF_MODE_OPTIONS.filter(
-		(o) => !CURATED_MODES.has(o.key),
-	);
+	const curatedDefs = REMARKS_BASES.filter((o) => CURATED_MODES.has(o.key));
+	const methodDefs = REMARKS_BASES.filter((o) => !CURATED_MODES.has(o.key));
 	const ordered = [...curatedDefs, ...customDefs, ...methodDefs];
 
 	for (const optionDef of ordered) {

@@ -6,9 +6,6 @@ const DIFF_METHODS = [
 		label: "Ideal",
 		filename: "diff_marks_ideal.json",
 		isCurated: true,
-		isStar: false,
-		baseMethod: null,
-		requiresKeylog: false,
 		selectable: true,
 	},
 	{
@@ -16,9 +13,6 @@ const DIFF_METHODS = [
 		label: "Minimal",
 		filename: "diff_marks_minimal.json",
 		isCurated: true,
-		isStar: false,
-		baseMethod: null,
-		requiresKeylog: false,
 		selectable: true,
 	},
 	{
@@ -26,9 +20,6 @@ const DIFF_METHODS = [
 		label: "Leo*",
 		filename: "diff_marks_leo_star.json",
 		isCurated: false,
-		isStar: true,
-		baseMethod: "leo",
-		requiresKeylog: true,
 		selectable: true,
 	},
 	{
@@ -36,9 +27,6 @@ const DIFF_METHODS = [
 		label: "LCS",
 		filename: "diff_marks_lcs.json",
 		isCurated: false,
-		isStar: false,
-		baseMethod: "lcs",
-		requiresKeylog: false,
 		selectable: true,
 	},
 	{
@@ -46,9 +34,6 @@ const DIFF_METHODS = [
 		label: "Git",
 		filename: "diff_marks_git.json",
 		isCurated: false,
-		isStar: false,
-		baseMethod: "git",
-		requiresKeylog: false,
 		selectable: true,
 	},
 ];
@@ -941,7 +926,11 @@ function parseFollowLabel(label) {
 	return { kind: "normal", token: label };
 }
 
-function makeDraggable(handle, target, { keepVisible = 0, onMove: moved } = {}) {
+function makeDraggable(
+	handle,
+	target,
+	{ keepVisible = 0, onMove: moved } = {},
+) {
 	handle.addEventListener("mousedown", (e) => {
 		if (e.button !== 0) return;
 		if (e.target.closest && e.target.closest("button, input, select, a"))

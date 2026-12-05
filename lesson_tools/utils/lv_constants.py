@@ -1,5 +1,4 @@
 import re
-from datetime import datetime
 
 try:
     from zoneinfo import ZoneInfo
@@ -12,8 +11,6 @@ except ImportError:
         FINLAND_TZ = None
 
 ANCHOR_RE      = re.compile(r"⚓([^⚓]*)⚓")
-MAX_REAL_DELAY = float("inf")
-DELAY_OPS      = 15
 PAGE_LINES     = 20
 
 CURSOR_MOVES: dict = {
@@ -59,37 +56,7 @@ def is_literal_code_insert(text: str) -> bool:
         return False
     return bool(_OWN_INDENT_RE.search(t))
 
-PAUSE_MS   = 500
-
 CODE_INSERT_MS_PER_CHAR = 10
-
-HTML_VOID_TAGS = frozenset({
-    "area", "base", "br", "col", "embed", "hr", "img", "input",
-    "link", "meta", "param", "source", "track", "wbr",
-})
-
-TK_CLR = {
-    "bg":        "#ffffff",  "sidebar":   "#f3f3f3",
-    "toolbar":   "#e8e8e8",  "fg":        "#1e1e1e",
-    "cursor":    "#000000",  "select":    "#add6ff",
-    "blue":      "#0000ff",  "purple":    "#af00db",
-    "orange":    "#795e26",  "yellow":    "#795e26",
-    "move":      "#e07020",
-    "green":     "#267f99",  "red":       "#d40000",
-    "pink":      "#d40000",  "comment":   "#008000",
-    "accent":    "#007acc",  "dim":       "#717171",
-    "muted":     "#999999",  "devbg":     "#f5f5f5",
-    "devborder": "#007acc",  "settingsbg":"#f0f0f8",
-}
-
-
-def fmt_ts(ts_ms: int) -> str:
-    try:
-        dt = datetime.fromtimestamp(ts_ms / 1000, tz=FINLAND_TZ)
-        return dt.strftime("%d.%m.%Y  %H:%M:%S") + f".{dt.microsecond // 1000:03d}"
-    except Exception:
-        return str(ts_ms)
-
 
 def split_code_with_anchors(code: str) -> list:
     result = []

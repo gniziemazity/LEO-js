@@ -56,8 +56,8 @@ DIFF-MARK GENERATION (per student, per method)
 
 WRITING (TokenLogMixin)
   LEO   : write_student_token_files → diff_marks_leo_star.json   (+ star post-pass)
-  LCS   : _write_alt_diff_marks → diff_marks_lcs.json   then  *_star  (+ star post-pass)
-  Git   : _write_alt_diff_marks → diff_marks_git.json   then  *_star  (+ star post-pass)
+  LCS   : _write_alt_diff_marks → diff_marks_lcs.json   (no star post-pass)
+  Git   : _write_alt_diff_marks → diff_marks_git.json   (no star post-pass)
   Every write goes through _emit_diff_marks. The files written are:
   leo_star, lcs, git (+ curated ideal/minimal copied in). A course carrying a
   diff_marks file for a basis in sim_check._RETIRED_BASES is pruned on the next run.
@@ -97,8 +97,9 @@ Implementation map:
 | Curated schema         | `_validate_curated_schema` — `utils/token_log_curated.py`                                       |
 | Pipeline wiring        | `TokenLogMixin` — `utils/token_log_mixin.py`; driven by `utils/sim_check.py`                    |
 
-`utils/token_log.py` is the public entry point; it re-exports every symbol from
-the sibling `token_log_*` modules, so `from utils.token_log import _foo` resolves.
+`utils/token_log.py` is the entry point; it re-exports the helpers from the
+sibling `token_log_*` modules that callers import through it. Any other helper is
+imported from its own module, e.g. `from utils.token_log_leo import _hungarian_max`.
 
 ---
 

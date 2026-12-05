@@ -63,7 +63,6 @@ function typeGlyph(type) {
 }
 
 module.exports = {
-	TYPE_CHOICES,
 	TYPE_PLACEHOLDERS,
 	typeChoices,
 	addChoices,

@@ -6,6 +6,7 @@ const { readTextFileSync } = require("../shared/encoding");
 const { writeFileAtomicSync } = require("../shared/atomic-write");
 const { PLAN_EXT_RE, planName } = require("../shared/plan-name");
 const { parseStudentId } = require("../shared/interaction-view");
+const { isDirectory } = require("../shared/start-folder");
 
 const COURSE_META_FILE = ".leo-course";
 const STUDENTS_CSV = "students.csv";
@@ -68,7 +69,7 @@ class CourseManager {
 	}
 
 	open(rootPath) {
-		if (!fs.existsSync(rootPath) || !fs.statSync(rootPath).isDirectory()) {
+		if (!isDirectory(rootPath)) {
 			throw new Error("Folder does not exist");
 		}
 		const hasStructure = COURSE_DIRS.some((dir) =>
@@ -243,7 +244,8 @@ class CourseManager {
 	_existingRoster() {
 		const csvPath = this._studentsCsvPath();
 		const roster =
-			(fs.existsSync(csvPath) && this._readRoster(readTextFileSync(csvPath))) ||
+			(fs.existsSync(csvPath) &&
+				this._readRoster(readTextFileSync(csvPath))) ||
 			this._readRoster(STUDENTS_HEADER);
 		if (roster.idIdx !== -1) return roster;
 		const shift = (idx) => (idx === -1 ? -1 : idx + 1);

@@ -67,16 +67,6 @@ function getProfile(extOrId) {
 	return null;
 }
 
-function allExtensions() {
-	_ensureLoaded("allExtensions");
-	return Object.keys(_extToId).sort();
-}
-
-function extensionToId(ext) {
-	_ensureLoaded("extensionToId");
-	return _extToId[(ext || "").toLowerCase()] || null;
-}
-
 function detectLanguageFromLessonFile(path) {
 	if (!path) return null;
 	_ensureLoaded("detectLanguageFromLessonFile");
@@ -164,19 +154,6 @@ function shouldDecreaseAfter(profile, line) {
 	if (!profile) return false;
 	const pat = _indentRe(profile, "decreaseAfter");
 	return !!(pat && pat.test(line));
-}
-
-const _WS_ONLY_RE = /^[ \t]*$/;
-const _WS_LT_RE = /^[ \t]*<$/;
-
-function shouldAutoDedentOnChar(profile, ch, before) {
-	if (ch === "}" || ch === ")" || ch === "]") {
-		return _WS_ONLY_RE.test(before);
-	}
-	if (profile && profile.openTagRe && ch === "/") {
-		return _WS_LT_RE.test(before);
-	}
-	return false;
 }
 
 function _embeddedOpenRe(profile) {
@@ -395,8 +372,6 @@ function highlight(profile, content, offset = 0, spans = null) {
 const _api = {
 	initProfiles,
 	getProfile,
-	allExtensions,
-	extensionToId,
 	detectLanguageFromLessonFile,
 	lessonFileExtension,
 	commentRangesOf,
@@ -406,7 +381,6 @@ const _api = {
 	shouldIncreaseAfter,
 	shouldDecreaseOnLine,
 	shouldDecreaseAfter,
-	shouldAutoDedentOnChar,
 };
 
 if (typeof module !== "undefined" && module.exports) {

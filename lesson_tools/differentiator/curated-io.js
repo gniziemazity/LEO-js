@@ -69,16 +69,7 @@ function _curatedBuildJson(matchingOverride) {
 }
 
 function _curatedDownloadFile(fname, matching) {
-	const json = _curatedBuildJson(matching);
-	const blob = new Blob([json], { type: "application/json" });
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = fname;
-	document.body.appendChild(a);
-	a.click();
-	a.remove();
-	URL.revokeObjectURL(url);
+	downloadBlob(_curatedBuildJson(matching), fname, "application/json");
 }
 
 function _curatedCopyText(text, btnId) {

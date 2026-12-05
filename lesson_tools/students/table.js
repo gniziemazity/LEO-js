@@ -551,14 +551,7 @@ function _appendTotalsRow(
 	const obsCol = visibleRemarkCols.find((c) => OBS_COL_RE.test(c));
 	let obsCounts = null;
 	if (obsCol) {
-		obsCounts = countArtefactColumn(
-			sortedStudents
-				.filter((s) => !s.ai_flagged)
-				.map((s) => {
-					const r = (s.remarks || []).find((x) => x.col === obsCol);
-					return r && r.val ? String(r.val).trim() : "";
-				}),
-		);
+		obsCounts = _obsCodeCounts(sortedStudents, obsCol);
 	}
 
 	const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -785,15 +778,20 @@ function _toggleArtefact(student, colName, idx, el) {
 		`.totals-row td.col-artefact[data-artefact-idx="${idx}"]`,
 	);
 	if (totalTd) {
-		let count = 0;
-		for (const s of _students) {
-			if (s.ai_flagged) continue;
-			const rr = (s.remarks || []).find((x) => x.col === colName);
-			const c = rr && rr.val ? String(rr.val).trim() : "";
-			if (ARTEFACT_CODE_RE.test(c) && c[idx] === "1") count++;
-		}
+		const count = _obsCodeCounts(_students, colName)[idx] || 0;
 		totalTd.innerHTML = renderArtefactTotalOne(count, _artefactSchema[idx]);
 	}
+}
+
+function _obsCodeCounts(students, colName) {
+	return countArtefactColumn(
+		students
+			.filter((s) => !s.ai_flagged)
+			.map((s) => {
+				const r = (s.remarks || []).find((x) => x.col === colName);
+				return r && r.val ? String(r.val).trim() : "";
+			}),
+	);
 }
 
 function _makeCellEditable(el, student, colName) {

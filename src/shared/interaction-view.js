@@ -198,7 +198,6 @@
 		participantId,
 		answererId,
 		waitingName,
-		MAX_STUDENT_ID,
 		sortedStudentIndexes,
 		studentCount,
 		isStudentId,

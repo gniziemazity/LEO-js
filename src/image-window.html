@@ -17,6 +17,7 @@
 		<script src="./shared/floating-window-page.js"></script>
 		<script>
 			const { ipcRenderer } = require("electron");
+			const { pathToFileURL } = require("url");
 
 			const { setPin } = initFloatWindow({
 				close: "force-close-image-window",
@@ -54,7 +55,7 @@
 					img.style.display = "none";
 					err.style.display = "block";
 				};
-				img.src = "file://" + imagePath;
+				img.src = pathToFileURL(imagePath).href;
 
 				if (shouldPin) setPin(true);
 			});

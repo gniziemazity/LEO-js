@@ -150,4 +150,3 @@ class SettingsManager {
 module.exports = SettingsManager;
 module.exports.migrateColors = migrateColors;
 module.exports.RENAMED_COLORS = RENAMED_COLORS;
-module.exports.RENAMED_SETTINGS = RENAMED_SETTINGS;

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { buildWindowTitle } = require("../src/shared/constants");
+const { buildWindowTitle } = require("../src/shared/plan-name");
 const LessonManager = require("../src/renderer/lesson-manager");
 const CourseManager = require("../src/renderer/course-manager");
 

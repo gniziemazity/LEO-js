@@ -253,18 +253,22 @@ test("the first authored block sits after Starting Code and its inherited blocks
 	assert.equal(manager([]).firstAuthoredIndex(), 1);
 });
 
-test("moveBlock never crosses Starting Code, the inherited blocks, or the end", () => {
+test("moveBlocks never crosses Starting Code, the inherited blocks, or the end", () => {
 	const lm = manager([
 		{ type: "comment", text: "📋 x", fromStart: true },
 		{ type: "comment", text: "first" },
 		{ type: "comment", text: "last" },
 	]);
-	assert.equal(lm.canMoveBlock(2, -1), false, "into the inherited run");
-	assert.equal(lm.canMoveBlock(1, 1), false, "an inherited block cannot move");
-	assert.equal(lm.canMoveBlock(0, 1), false, "Starting Code cannot move");
-	assert.equal(lm.canMoveBlock(3, 1), false, "past the end");
-	assert.equal(lm.canMoveBlock(2, 1), true);
-	assert.equal(lm.moveBlock(2, -1), false);
+	assert.equal(lm.canMoveBlocks([2], -1), false, "into the inherited run");
+	assert.equal(
+		lm.canMoveBlocks([1], 1),
+		false,
+		"an inherited block cannot move",
+	);
+	assert.equal(lm.canMoveBlocks([0], 1), false, "Starting Code cannot move");
+	assert.equal(lm.canMoveBlocks([3], 1), false, "past the end");
+	assert.equal(lm.canMoveBlocks([2], 1), true);
+	assert.equal(lm.moveBlocks([2], -1), false);
 	assert.equal(lm.changes, 0);
 	assert.deepEqual(
 		lm.data.map((b) => b.text || b.type),
@@ -326,7 +330,7 @@ test("a move saves undo first and the selection follows the block", () => {
 	]);
 	const { editor, ui, log } = editorFor(lm, 1);
 	const before = JSON.stringify(lm.data);
-	editor.moveBlock(1, 1);
+	editor.moveBlocks([1], 1);
 	assert.equal(lm.data[2].text, "a");
 	assert.equal(ui.sel, 2);
 	assert.deepEqual(log[0].slice(0, 2), ["undo", "move-block"]);
@@ -336,8 +340,8 @@ test("a move saves undo first and the selection follows the block", () => {
 test("a refused move or type change leaves undo alone", () => {
 	const lm = manager([{ type: "comment", text: "x", fromStart: true }]);
 	const { editor, log } = editorFor(lm, 1);
-	editor.moveBlock(1, -1);
-	editor.moveBlock(1, 1);
+	editor.moveBlocks([1], -1);
+	editor.moveBlocks([1], 1);
 	editor.setType(1, "question");
 	assert.deepEqual(
 		log,
@@ -354,7 +358,7 @@ test("delete and format act on the block they were pressed on", () => {
 	const { editor } = editorFor(lm, null);
 	editor.formatBlock(2);
 	assert.notEqual(lm.data[2].text, "<div><p>x</p></div>");
-	editor.removeBlock(1);
+	editor.removeBlocks([1]);
 	assert.equal(lm.data.length, 2);
 	assert.equal(lm.data[1].type, "code");
 });
@@ -497,10 +501,14 @@ test("the last authored block cannot be deleted", () => {
 	);
 	assert.equal(tool(two, "🗑️").disabled, false);
 	const lm = manager([{ type: "comment", text: "a" }]);
-	assert.equal(lm.canRemoveBlock(0), false, "Starting Code is not deletable");
-	assert.equal(lm.canRemoveBlock(1), false);
+	assert.equal(
+		lm.canRemoveBlocks([0]),
+		false,
+		"Starting Code is not deletable",
+	);
+	assert.equal(lm.canRemoveBlocks([1]), false);
 	const { editor } = editorFor(lm, 1);
-	editor.removeBlock(1);
+	editor.removeBlocks([1]);
 	assert.equal(lm.data.length, 2);
 });
 
@@ -1086,10 +1094,10 @@ test("a structural edit closes the typing burst before saving undo", () => {
 	};
 	const editor = new BlockEditor(lm, ui, renderer, undo);
 	editor.focusNewBlock = () => {};
-	editor.moveBlock(1, 1);
+	editor.moveBlocks([1], 1);
 	editor.setType(1, "question");
 	editor.addBlock("comment", null, 1);
-	editor.removeBlock(1);
+	editor.removeBlocks([1]);
 	assert.deepEqual(
 		order,
 		[

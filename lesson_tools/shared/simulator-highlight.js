@@ -299,7 +299,6 @@ function renderEditorHtml(
 if (typeof module !== "undefined" && module.exports) {
 	module.exports = {
 		HL_COLORS,
-		HL_PRIORITY,
 		buildHighlightSpans,
 		renderEditorHtml,
 	};

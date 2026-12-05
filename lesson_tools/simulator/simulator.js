@@ -1492,17 +1492,10 @@ class Simulator {
 
 if (typeof module !== "undefined" && module.exports) {
 	module.exports = {
-		addConsoleLine,
-		computeSkipRegions,
-		consolePreviewSrcdoc,
-		exportFileEntries,
 		goToDestination,
 		goToNoteParts,
 		goToTargetsDev,
-		leoConsoleHook,
-		mainExportName,
 		mediaSrc,
-		PAUSE_CAP_MS,
 		noteAt,
 		noteDisplayText,
 		noteSteps,
@@ -1514,7 +1507,5 @@ if (typeof module !== "undefined" && module.exports) {
 		tsDayTitle,
 		withLogNotes,
 		previewFileKey,
-		visibleFileTabs,
-		withHeadScript,
 	};
 }

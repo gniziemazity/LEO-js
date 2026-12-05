@@ -104,8 +104,6 @@ async function maximizeVSCode({ before, folderName }) {
 }
 
 module.exports = {
-	pickWindow,
-	maximizeScript,
 	windowHandles,
 	maximizeVSCode,
 };

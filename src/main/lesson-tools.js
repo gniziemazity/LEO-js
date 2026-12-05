@@ -3,7 +3,7 @@ const { spawn } = require("child_process");
 const { pathToFileURL } = require("url");
 const path = require("path");
 const fs = require("fs");
-const { copyStartFiles } = require("../shared/start-folder");
+const { copyStartFiles, isDirectory } = require("../shared/start-folder");
 const { planName } = require("../shared/plan-name");
 const { windowHandles, maximizeVSCode } = require("./vscode-window");
 
@@ -499,7 +499,7 @@ function openSimulatorWindow(logFilePath) {
 				"..",
 				"resources",
 			);
-			if (fs.existsSync(resDir) && fs.statSync(resDir).isDirectory()) {
+			if (isDirectory(resDir)) {
 				payload.resourcesBase = pathToFileURL(resDir).href.replace(
 					/\/?$/,
 					"/",
@@ -578,7 +578,6 @@ module.exports = {
 	openSimulatorWindow,
 	launchVSCode,
 	launchChrome,
-	folderUrl,
 	closeToolWindows,
 	isDevToolsShortcut,
 	setSettingsManager,

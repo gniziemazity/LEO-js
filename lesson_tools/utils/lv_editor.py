@@ -28,7 +28,6 @@ class HeadlessEditor:
         self._chars: list = []
         self._cur:   int  = 0
         self._anchors: dict = {}
-        self._ci_indent: str = ""
         self._sel_anchor = None
         self._following_anchor: str | None = None
         self._anchor_had_backspace: bool = False
@@ -448,7 +447,6 @@ class HeadlessEditor:
     def handle_code_insert(self, code: str) -> None:
         self._clear_sel()
         if is_literal_code_insert(code):
-            self._ci_indent = ""
             for kind, val in split_code_with_anchors(code):
                 if kind == "text":
                     for ch in val:
@@ -458,21 +456,14 @@ class HeadlessEditor:
                 else:
                     self.set_anchor(val)
             return
-        ls = self._line_start()
-        before = "".join(self._chars[ls: self._cur])
-        self._ci_indent = re.match(r"^(\s*)", before).group(1)
         for kind, val in split_code_with_anchors(code):
             if kind == "text":
                 for ch in val:
                     self.handle_char(ch)
                     if self._track_ts:
                         self._cur_ts += CODE_INSERT_MS_PER_CHAR
-                    ls2 = self._line_start()
-                    bef2 = "".join(self._chars[ls2: self._cur])
-                    self._ci_indent = re.match(r"^(\s*)", bef2).group(1)
             else:
                 self.set_anchor(val)
-        self._ci_indent = ""
 
 
 def _replay_headless_multi(
@@ -577,40 +568,3 @@ def replay_with_timestamps_all(events: list):
         offset += ed._next_idx
     deleted = sorted(all_deleted, key=lambda x: x[3])
     return surviving, deleted
-
-
-def find_ignored_backspace_timestamps(events: list) -> set:
-    ignored: set = set()
-    ed: HeadlessEditor = HeadlessEditor(file_ext=".html")
-    current_editor = "main"
-
-    for ev in events:
-        if "move_to" in ev:
-            t = ev["move_to"]
-            if   t == "DEV":  current_editor = "dev"
-            elif t == "MAIN": current_editor = "main"
-            else:             ed.move_to_anchor(t)
-            continue
-        if "switch_editor" in ev:
-            current_editor = ev["switch_editor"]
-            continue
-        if "interaction" in ev:
-            continue
-
-        if "char" in ev:
-            ch = ev["char"]
-            if current_editor != "main" and ch != DELETE_LINE_CHAR:
-                continue
-            if ch in BACKSPACE_CHARS and ed._backspace_is_ignored():
-                ignored.add(ev["timestamp"])
-            ed.handle_char(ch)
-        elif "anchor" in ev:
-            ed.set_anchor(ev["anchor"])
-        elif "move" in ev:
-            ed.move_to_anchor(ev["move"])
-        elif "jump_to" in ev:
-            ed.move_to_anchor(ev["jump_to"])
-        elif "code_insert" in ev:
-            ed.handle_code_insert(ev["code_insert"])
-
-    return ignored

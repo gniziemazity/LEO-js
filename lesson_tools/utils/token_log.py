@@ -16,27 +16,11 @@ from .similarity_measures import (
 
 from .token_log_leo import (
     _CONTEXT_K,
-    _CONTEXT_MATCH_THRESHOLD,
-    _SWAP_TOKEN_SIM_WEIGHT,
-    _build_stripped_view,
-    _build_teacher_seq_aug,
     _build_utf16_map,
-    _collect_occurrences,
     _collect_teacher_ghosts,
     _colors_to_position_marks,
-    _combined_context_score,
     _compute_per_token_matching,
-    _context_vector_pack,
-    _context_vector_split,
-    _cosine_with_norms,
-    _hungarian_max,
-    _locate_token,
-    _pairwise_context_sim,
     _prune_color_map,
-    _scan_file_tokens,
-    _stripped_context_vector_pack,
-    _stripped_context_vector_split,
-    _vec_norm,
 )
 
 from .token_log_marks import (
@@ -53,7 +37,6 @@ from .token_log_marks import (
     _read_text_normalized,
     _split_tokens_by_comment,
     _strip_internal_fields,
-    _summarize_occurrence_flags,
 )
 
 from .token_log_curated import (
@@ -64,18 +47,12 @@ from .token_log_curated import (
 
 from .token_log_starpass import (
     _apply_star_post_pass,
-    _add_seconds_to_hms,
-    _apply_ghost_extra_promotion,
     _apply_insert_at_to_unpaired_missings,
     _apply_swap_pairing_to_marks,
-    _build_assignments_for_post_pass,
     _build_file_ordered_ts_map,
-    _build_removal_ts_map,
     _build_teacher_token_timestamps,
-    _build_token_secprefix_map,
     _refresh_missing_timestamps,
     _ttt_pos_index,
-    _upgrade_secprefix,
 )
 
 from .folder_utils import is_move_to_file

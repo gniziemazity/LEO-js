@@ -215,9 +215,9 @@ test("group delete keeps at least one authored block", () => {
 	assert.deepEqual(texts(lm), ["b"]);
 	assert.equal(lm.changes, 1);
 	assert.equal(
-		lm.canRemoveBlock(1),
+		lm.canRemoveBlocks([1]),
 		false,
-		"the single-block rule is the same rule",
+		"and the last authored block stays",
 	);
 });
 

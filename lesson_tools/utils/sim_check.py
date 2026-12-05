@@ -56,7 +56,6 @@ class CodeSimilarityChecker(TokenLogMixin, ExcelReportMixin):
         self._lesson_code_inserts:  list = []
         self._lesson_interactions:  list = []
         self._lesson_all_events:    list = []
-        self._lesson_session_start: int  = 0
 
         self._load_students()
 
@@ -155,7 +154,6 @@ class CodeSimilarityChecker(TokenLogMixin, ExcelReportMixin):
         self._lesson_keypresses = data.keypresses
         self._lesson_code_inserts = data.code_inserts
         self._lesson_interactions = data.interactions
-        self._lesson_session_start = data.session_start
         self._lesson_file = data.lesson_file
 
 

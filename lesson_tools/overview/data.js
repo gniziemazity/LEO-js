@@ -82,7 +82,6 @@ function _lessonStatsFromPyStats(py) {
 }
 
 async function loadCourse(ds) {
-	console.log("[overview] loadCourse rootName =", ds.rootName);
 	_overviewDs = ds;
 
 	const gradesFile = ds.files.get("overview.json");
@@ -168,13 +167,6 @@ async function loadCourse(ds) {
 			if (labels.length) _artefactSchema[name] = labels;
 		} catch {}
 	}
-	console.log(
-		"[overview] lesson folders:",
-		Object.keys(_lessonHandles),
-		"assignment folders:",
-		Object.keys(_assignHandles),
-	);
-
 	_submittedIds = await _gatherSubmittedIds(ds);
 
 	finishLoad(gradesFile.name);

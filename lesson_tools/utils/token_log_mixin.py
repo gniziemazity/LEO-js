@@ -1,9 +1,8 @@
-import copy
 import json
 import shutil
 from collections import Counter
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 import sys as _sys
 from pathlib import Path as _Path
@@ -290,9 +289,6 @@ class TokenLogMixin:
         token_matching: str,
         label: str,
         filename: str,
-        star_token_matching: Optional[str] = None,
-        star_filename: Optional[str] = None,
-        star_label: Optional[str] = None,
         include_line_marks: bool = True,
         needs_utf16_remap: bool = False,
     ) -> None:
@@ -301,14 +297,7 @@ class TokenLogMixin:
             print(f'{label}: no teacher code files')
             return
 
-        all_events = getattr(self, '_lesson_all_events', None)
-        write_star = star_token_matching is not None and bool(all_events)
-        _tm: Dict[str, List[str]] = {}
-        if write_star:
-            _tm = _build_file_ordered_ts_map(all_events)
-
         written = 0
-        written_star = 0
         for student_dir in sorted(names_dir.iterdir()):
             if not student_dir.is_dir():
                 continue
@@ -323,23 +312,8 @@ class TokenLogMixin:
                 continue
 
             result = build_fn(teacher_code_files, stu_files)
-            alignments = None
-            line_marks = None
-            teacher_total_nc = None
-            leo_assignments = None
-            if len(result) == 7:
-                teacher_marks, student_marks, score, alignments, line_marks, teacher_total_nc, leo_assignments = result
-            elif len(result) == 6:
-                teacher_marks, student_marks, score, alignments, line_marks, teacher_total_nc = result
-            elif len(result) == 5:
-                teacher_marks, student_marks, score, alignments, line_marks = result
-            elif len(result) == 4:
-                teacher_marks, student_marks, score, alignments = result
-            elif len(result) == 3:
-                teacher_marks, student_marks, score = result
-            else:
-                teacher_marks, student_marks = result
-                score = None
+            leo_assignments = result[6] if len(result) == 7 else None
+            teacher_marks, student_marks, score, alignments, line_marks = result[:5]
 
             diff_marks = _assemble_diff_marks(
                 token_matching, teacher_marks, student_marks, score,
@@ -355,50 +329,13 @@ class TokenLogMixin:
                 stu_files,
             )
 
-            if write_star:
-                non_star = copy.deepcopy(diff_marks)
-                _strip_internal_fields(non_star)
-                if needs_utf16_remap:
-                    _remap_marks_to_utf16(non_star, teacher_code_files, stu_files)
-                written += _emit_diff_marks(anon_dir / filename, non_star, token_matching)
-
-                diff_marks['token_matching'] = star_token_matching
-                _apply_star_post_pass(diff_marks, all_events, stu_files,
-                                  teacher_files=teacher_code_files,
-                                  _ts_map=_tm or None)
-                if teacher_total_nc:
-                    n_ghost_extra_count = sum(
-                        1 for marks in diff_marks.get('student_files', {}).values()
-                        for m in marks if m.get('label') == 'ghost_extra'
-                    )
-                    n_extra_unpaired_count = sum(
-                        1 for marks in diff_marks.get('student_files', {}).values()
-                        for m in marks
-                        if m.get('label') == 'extra' and not m.get('paired_with')
-                    )
-                    n_missing_nc_star = sum(
-                        1 for marks in diff_marks.get('teacher_files', {}).values()
-                        for m in marks if m.get('label') == 'missing'
-                    )
-                    n_found_nc_star = teacher_total_nc - n_missing_nc_star
-                    diff_marks['score'] = round(
-                        max(0.0, (n_found_nc_star - n_ghost_extra_count - n_extra_unpaired_count) / teacher_total_nc * 100), 1
-                    )
-                _strip_internal_fields(diff_marks)
-                if needs_utf16_remap:
-                    _remap_marks_to_utf16(diff_marks, teacher_code_files, stu_files)
-                written_star += _emit_diff_marks(
-                    anon_dir / star_filename, diff_marks, star_token_matching)
-            else:
-                _strip_internal_fields(diff_marks)
-                if needs_utf16_remap:
-                    _remap_marks_to_utf16(diff_marks, teacher_code_files, stu_files)
-                written += _emit_diff_marks(anon_dir / filename, diff_marks, token_matching)
+            _strip_internal_fields(diff_marks)
+            if needs_utf16_remap:
+                _remap_marks_to_utf16(diff_marks, teacher_code_files, stu_files)
+            written += _emit_diff_marks(anon_dir / filename, diff_marks, token_matching)
 
         if written:
             print(f'{label}: {written} student(s) in {names_dir.name}/')
-        if write_star and star_label and written_star:
-            print(f'{star_label}: {written_star} student(s) in {names_dir.name}/')
 
     def write_leo_diff_marks(self, names_dir: Path, anon_ids_dir: Path = None) -> None:
         self._write_alt_diff_marks(
@@ -409,7 +346,6 @@ class TokenLogMixin:
         )
 
     def write_lcs_diff_marks(self, names_dir: Path, anon_ids_dir: Path = None) -> None:
-        all_events = getattr(self, '_lesson_all_events', None)
         self._write_alt_diff_marks(
             names_dir, anon_ids_dir,
             _build_lcs_token_diff_marks,
@@ -419,7 +355,6 @@ class TokenLogMixin:
         )
 
     def write_git_diff_marks(self, names_dir: Path, anon_ids_dir: Path = None) -> None:
-        all_events = getattr(self, '_lesson_all_events', None)
         self._write_alt_diff_marks(
             names_dir, anon_ids_dir,
             _build_git_diff_marks,
