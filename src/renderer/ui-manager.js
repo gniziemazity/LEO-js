@@ -110,6 +110,23 @@ class UIManager {
 		this.selectedBlockIndex = index;
 	}
 
+	getSelection() {
+		return {
+			primary: this.selectedBlockIndex,
+			indices: [...this.selectedIndices],
+			anchor: this.selectionAnchor,
+		};
+	}
+
+	restoreSelection(selection) {
+		if (!selection || selection.primary === null) {
+			this.deselectBlock();
+			return;
+		}
+		this.selectBlocks(selection.indices, selection.primary);
+		this.selectionAnchor = selection.anchor;
+	}
+
 	collapseSelection() {
 		const primary = this.selectedBlockIndex;
 		this.selectedIndices = new Set(primary === null ? [] : [primary]);
@@ -271,7 +288,10 @@ class UIManager {
 		chip.addEventListener("click", () => onClick(chip));
 		const picker = blockDiv.querySelector(":scope > .block-type");
 		blockDiv.classList.add("has-collapse");
-		blockDiv.insertBefore(chip, picker ? picker.nextSibling : blockDiv.firstChild);
+		blockDiv.insertBefore(
+			chip,
+			picker ? picker.nextSibling : blockDiv.firstChild,
+		);
 		return chip;
 	}
 

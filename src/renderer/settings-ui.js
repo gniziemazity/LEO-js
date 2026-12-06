@@ -123,8 +123,8 @@ class SettingsUI {
 			settings.touchpadSensitivity || 3,
 		).toFixed(1);
 
-		document.getElementById("touchpadSide").value =
-			settings.touchpadSide || "right";
+		document.getElementById("popupRotation").value =
+			settings.popupRotation || "clockwise";
 
 		this.applyRegistrySelects(settings);
 
@@ -187,7 +187,7 @@ class SettingsUI {
 	updateSpeedVisibility(mode) {
 		const speedContainer = document.getElementById("speedSettingContainer");
 		if (speedContainer) {
-			speedContainer.style.display = mode === "auto-run" ? "block" : "none";
+			speedContainer.style.display = mode === "auto-run" ? "" : "none";
 		}
 	}
 
@@ -209,7 +209,7 @@ class SettingsUI {
 			touchpadSensitivity: parseFloat(
 				document.getElementById("touchpadSensitivity").value,
 			),
-			touchpadSide: document.getElementById("touchpadSide").value,
+			popupRotation: document.getElementById("popupRotation").value,
 			...this.registrySelectValues(),
 			teacherName: document.getElementById("teacherName")
 				? document.getElementById("teacherName").value.trim() || "Teacher"

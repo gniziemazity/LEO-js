@@ -319,7 +319,10 @@ function build(opts = {}) {
 		}),
 		getComputedStyle: () => ({ getPropertyValue: () => "" }),
 		console,
-		LeoBlocks: require(path.join(BASE, "shared/blocks.js")),
+		LeoBlocks: {
+			...require(path.join(BASE, "shared/blocks.js")),
+			applySettingsCSS() {},
+		},
 		GoToTarget: require(path.join(BASE, "shared/go-to-target.js")),
 	};
 
@@ -358,6 +361,7 @@ function build(opts = {}) {
 		"scanApplyReads:(r)=>scanOverlay.applyReads(r),registerPhotoSource," +
 		"openPoll,pollNext,pollBack,pollVerdict,pollPhotoChosen,pollAddPhoto," +
 		"pollApplyReads:(r)=>pollOverlay.applyReads(r)," +
+		"sidewaysRotation," +
 		"padMode:()=>(touchpadActive?touchpadMode:null)};";
 	new Function(...Object.keys(sandbox), exported)(...Object.values(sandbox));
 
@@ -381,6 +385,7 @@ function build(opts = {}) {
 		sent,
 		interactionBtns,
 		root,
+		body: document.body,
 		fire,
 		pendingTimeouts: () => timeouts.size,
 		runTimeouts: () => {

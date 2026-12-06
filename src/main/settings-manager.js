@@ -26,7 +26,7 @@ const RENAMED_SETTINGS = {
 	autoTypingSpeed: "autoRunSpeed",
 };
 
-const RETIRED_SETTINGS = ["mode"];
+const RETIRED_SETTINGS = ["mode", "touchpadSide"];
 
 function deepClone(value) {
 	return JSON.parse(JSON.stringify(value));
@@ -61,7 +61,7 @@ class SettingsManager {
 			hotkeyMode: "single-key",
 			autoRunSpeed: 50,
 			touchpadSensitivity: 3,
-			touchpadSide: "right",
+			popupRotation: "clockwise",
 			floatingTheme: "solid",
 			randomizerStyle: "shuffle",
 			answerEffect: "fireworks",
@@ -82,6 +82,9 @@ class SettingsManager {
 			if (fs.existsSync(this.settingsPath)) {
 				const data = fs.readFileSync(this.settingsPath, "utf8");
 				const saved = renameKeys(JSON.parse(data), RENAMED_SETTINGS);
+				if (!("popupRotation" in saved) && saved.touchpadSide === "left") {
+					saved.popupRotation = "counterclockwise";
+				}
 				for (const key of RETIRED_SETTINGS) delete saved[key];
 				const defaults = this.defaults();
 				return {

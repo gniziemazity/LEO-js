@@ -27,8 +27,9 @@ function clone(blocks) {
 }
 
 class UndoManager {
-	constructor(lessonManager) {
+	constructor(lessonManager, uiManager = null) {
 		this.lessonManager = lessonManager;
+		this.uiManager = uiManager;
 		this.undoStack = [];
 		this.redoStack = [];
 		this.maxStackSize = 100;
@@ -41,11 +42,7 @@ class UndoManager {
 			return;
 		}
 
-		const state = {
-			data: clone(this.lessonManager.getAllBlocks()),
-			actionType: actionType,
-			timestamp: Date.now(),
-		};
+		const state = { ...this._snapshot(), actionType };
 
 		this.undoStack.push(state);
 
@@ -71,18 +68,24 @@ class UndoManager {
 
 		this[flag] = true;
 
-		to.push({
-			data: clone(this.lessonManager.getAllBlocks()),
-			timestamp: Date.now(),
-		});
+		to.push(this._snapshot());
 
 		const target = from.pop();
 
 		this.lessonManager.data = clone(target.data);
+		if (this.uiManager) this.uiManager.restoreSelection(target.selection);
 		this.lessonManager.markAsChanged();
 
 		this[flag] = false;
 		return true;
+	}
+
+	_snapshot() {
+		return {
+			data: clone(this.lessonManager.getAllBlocks()),
+			selection: this.uiManager ? this.uiManager.getSelection() : null,
+			timestamp: Date.now(),
+		};
 	}
 
 	clear() {

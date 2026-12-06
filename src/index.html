@@ -84,7 +84,7 @@
 						<h3>Hotkeys</h3>
 
 						<div class="setting-item">
-							<label>Auto-typing Hotkeys:</label>
+							<label for="typingHotkeys">Auto-typing Hotkeys:</label>
 							<input
 								type="text"
 								id="typingHotkeys"
@@ -92,18 +92,40 @@
 							/>
 						</div>
 
-						<div class="setting-item setting-check">
-							<label>
-								<input
-									type="checkbox"
-									id="typingHotkeysOffWithRemote"
-								/>
-								Disable hotkeys while a remote is connected
-							</label>
+						<div class="setting-item">
+							<label for="typingHotkeysOffWithRemote"
+								>Disable hotkeys if remote connected:</label
+							>
+							<input type="checkbox" id="typingHotkeysOffWithRemote" />
 						</div>
 
 						<div class="setting-item">
-							<label>Toggle Auto-typing:</label>
+							<label for="hotkeyMode">Hotkey Behavior:</label>
+							<select id="hotkeyMode">
+								<option value="single-key">Single Key</option>
+								<option value="auto-run">Auto-Run</option>
+							</select>
+						</div>
+
+						<div class="setting-item" id="speedSettingContainer">
+							<label for="autoRunSpeed">Auto-Run Speed:</label>
+							<div class="setting-value">
+								<input
+									type="range"
+									id="autoRunSpeed"
+									min="10"
+									max="200"
+									step="5"
+									value="50"
+								/>
+								<span class="setting-readout"
+									><span id="speedValue">50</span> ms</span
+								>
+							</div>
+						</div>
+
+						<div class="setting-item">
+							<label for="toggleActiveKey">Toggle Auto-typing:</label>
 							<input
 								type="text"
 								id="toggleActiveKey"
@@ -112,7 +134,7 @@
 						</div>
 
 						<div class="setting-item">
-							<label>Step Backward:</label>
+							<label for="stepBackwardKey">Step Backward:</label>
 							<input
 								type="text"
 								id="stepBackwardKey"
@@ -121,7 +143,7 @@
 						</div>
 
 						<div class="setting-item">
-							<label>Step Forward:</label>
+							<label for="stepForwardKey">Step Forward:</label>
 							<input
 								type="text"
 								id="stepForwardKey"
@@ -130,7 +152,7 @@
 						</div>
 
 						<div class="setting-item">
-							<label>Always On Top:</label>
+							<label for="alwaysOnTopKey">Always On Top:</label>
 							<input
 								type="text"
 								id="alwaysOnTopKey"
@@ -139,7 +161,9 @@
 						</div>
 
 						<div class="setting-item">
-							<label>Toggle Transparency:</label>
+							<label for="toggleTransparencyKey"
+								>Toggle Transparency:</label
+							>
 							<input
 								type="text"
 								id="toggleTransparencyKey"
@@ -148,7 +172,9 @@
 						</div>
 
 						<div class="setting-item">
-							<label>Toggle Window (Show/Hide):</label>
+							<label for="toggleWindowKey"
+								>Toggle Window (Show/Hide):</label
+							>
 							<input
 								type="text"
 								id="toggleWindowKey"
@@ -157,12 +183,20 @@
 						</div>
 
 						<div class="setting-item">
-							<label>Confirm Popup (OK):</label>
+							<label for="confirmPopupKey">Confirm Popup (OK):</label>
 							<input
 								type="text"
 								id="confirmPopupKey"
 								placeholder="CommandOrControl+Enter"
 							/>
+						</div>
+
+						<div class="setting-item">
+							<label for="platformSelect">Operating System:</label>
+							<select id="platformSelect">
+								<option value="windows">Windows</option>
+								<option value="macos">macOS</option>
+							</select>
 						</div>
 					</div>
 
@@ -170,67 +204,73 @@
 						<h3>Colors</h3>
 
 						<div class="setting-item">
-							<label>Code Block:</label>
+							<label for="codeColor">Code Block:</label>
 							<input type="color" id="codeColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Note Block:</label>
+							<label for="noteColor">Note Block:</label>
 							<input type="color" id="noteColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Question Block (❓):</label>
+							<label for="questionColor">Question Block (❓):</label>
 							<input type="color" id="questionColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Image / Web Block (🖼️ 🌐):</label>
+							<label for="imageColor">Image / Web Block (🖼️ 🌐):</label>
 							<input type="color" id="imageColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Code Snippet Block (📋):</label>
+							<label for="snippetColor">Code Snippet Block (📋):</label>
 							<input type="color" id="snippetColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Go To Block (➡️) Background:</label>
+							<label for="goToColor">Go To Block (➡️) Background:</label>
 							<input type="color" id="goToColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Go To Block (➡️) Text Color:</label>
+							<label for="goToTextColor"
+								>Go To Block (➡️) Text Color:</label
+							>
 							<input type="color" id="goToTextColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Active Block Background:</label>
+							<label for="activeBlockColor"
+								>Active Block Background:</label
+							>
 							<input type="color" id="activeBlockColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Selected Block:</label>
+							<label for="selectedBlockColor">Selected Block:</label>
 							<input type="color" id="selectedBlockColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Active Block Text:</label>
+							<label for="activeBlockTextColor"
+								>Active Block Text:</label
+							>
 							<input type="color" id="activeBlockTextColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Cursor Color:</label>
+							<label for="cursorColor">Cursor Color:</label>
 							<input type="color" id="cursorColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Selected Border:</label>
+							<label for="selectedBorderColor">Selected Border:</label>
 							<input type="color" id="selectedBorderColor" />
 						</div>
 
 						<div class="setting-item">
-							<label>Text Color:</label>
+							<label for="textColor">Text Color:</label>
 							<input type="color" id="textColor" />
 						</div>
 					</div>
@@ -239,31 +279,31 @@
 						<h3>Appearance</h3>
 
 						<div class="setting-item">
-							<label>Font Size:</label>
+							<label for="fontSize">Font Size:</label>
 							<input type="number" id="fontSize" min="10" max="24" />
 						</div>
 
 						<div class="setting-item">
-							<label>Floating Window Theme:</label>
+							<label for="floatingTheme">Floating Window Theme:</label>
 							<select id="floatingTheme">
 								<option value="solid">Solid</option>
 							</select>
 						</div>
 
 						<div class="setting-item">
-							<label>Student Randomizer:</label>
+							<label for="randomizerStyle">Student Randomizer:</label>
 							<select id="randomizerStyle"></select>
 						</div>
 
 						<div class="setting-item">
-							<label>Answer Effect:</label>
+							<label for="answerEffect">Answer Effect:</label>
 							<select id="answerEffect">
 								<option value="none">None</option>
 							</select>
 						</div>
 
 						<div class="setting-item">
-							<label>Teacher Name:</label>
+							<label for="teacherName">Teacher Name:</label>
 							<input
 								type="text"
 								id="teacherName"
@@ -273,72 +313,35 @@
 					</div>
 
 					<div class="settings-section">
-						<h3>Platform</h3>
+						<h3>Remote</h3>
 
 						<div class="setting-item">
-							<label>Operating System:</label>
-							<select id="platformSelect">
-								<option value="windows">Windows</option>
-								<option value="macos">macOS</option>
-							</select>
-						</div>
-					</div>
-
-					<div class="settings-section">
-						<h3>Hotkey Behavior</h3>
-
-						<div class="setting-item">
-							<select id="hotkeyMode">
-								<option value="single-key">Single Key</option>
-								<option value="auto-run">Auto-Run</option>
-							</select>
-						</div>
-
-						<div class="setting-item" id="speedSettingContainer">
-							<label
-								>Auto-Run Speed:
-								<span id="speedValue">50</span>ms</label
+							<label for="touchpadSensitivity"
+								>Touchpad Sensitivity:</label
 							>
-							<input
-								type="range"
-								id="autoRunSpeed"
-								min="10"
-								max="200"
-								step="5"
-								value="50"
-							/>
-							<div class="speed-labels">
-								<span>Fast (10ms)</span>
-								<span>Slow (200ms)</span>
+							<div class="setting-value">
+								<input
+									type="range"
+									id="touchpadSensitivity"
+									min="0.5"
+									max="6"
+									step="0.1"
+									value="3"
+								/>
+								<span class="setting-readout"
+									><span id="sensitivityValue">3.0</span></span
+								>
 							</div>
 						</div>
-					</div>
 
-					<div class="settings-section">
-						<h3>Remote Touchpad</h3>
 						<div class="setting-item">
-							<label
-								>Sensitivity:
-								<span id="sensitivityValue">3.0</span></label
-							>
-							<input
-								type="range"
-								id="touchpadSensitivity"
-								min="0.5"
-								max="6"
-								step="0.1"
-								value="3"
-							/>
-							<div class="speed-labels">
-								<span>Slow (0.5)</span>
-								<span>Fast (6)</span>
-							</div>
-						</div>
-						<div class="setting-item">
-							<label>Controls Side:</label>
-							<select id="touchpadSide">
-								<option value="right">Right</option>
-								<option value="left">Left</option>
+							<label for="popupRotation">Popup Rotation:</label>
+							<select id="popupRotation">
+								<option value="none">None</option>
+								<option value="clockwise">Clockwise</option>
+								<option value="counterclockwise">
+									Counterclockwise
+								</option>
 							</select>
 						</div>
 					</div>

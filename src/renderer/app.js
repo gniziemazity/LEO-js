@@ -38,8 +38,8 @@ const soundPath = path.join(__dirname, "..", "..", "assets", "sounds");
 
 const logManager = new LogManager();
 const lessonManager = new LessonManager();
-const undoManager = new UndoManager(lessonManager);
 const uiManager = new UIManager();
+const undoManager = new UndoManager(lessonManager, uiManager);
 const cursorManager = new CursorManager(uiManager, logManager);
 const lessonRenderer = new LessonRenderer(
 	lessonManager,
@@ -380,10 +380,9 @@ function rerenderAfterHistory(changed) {
 		document.activeElement &&
 		document.activeElement.classList &&
 		document.activeElement.classList.contains("block");
-	const selected = uiManager.getSelectedBlockIndex();
-	uiManager.collapseSelection();
 	lessonRenderer.endEditBurst();
 	lessonRenderer.render();
+	const selected = uiManager.getSelectedBlockIndex();
 	if (editing && selected !== null) uiManager.refocusBlock(selected);
 }
 

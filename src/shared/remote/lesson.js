@@ -28,10 +28,12 @@ function applySettings(settings) {
 		setTouchpadSensitivity(settings.touchpadSensitivity);
 	}
 
-	const side = settings.touchpadSide || "right";
-	document.body.classList.remove("side-left", "side-right");
-	document.body.classList.add("side-" + side);
-	if (typeof setTouchpadSide === "function") setTouchpadSide(side);
+	const rotation = popupRotationOf(settings.popupRotation);
+	document.body.classList.remove(
+		...POPUP_ROTATIONS.map((r) => "rotation-" + r),
+	);
+	document.body.classList.add("rotation-" + rotation);
+	setPopupRotation(rotation);
 }
 
 function updateLessonData(data) {

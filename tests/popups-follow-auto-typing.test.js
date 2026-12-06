@@ -67,19 +67,19 @@ test("the ❓ / 🤝 picker is not a block popup: it opens whether or not auto-t
 });
 
 test("the mode buttons are re-measured whenever their column changes size", () => {
-	let observed = null;
+	const observed = [];
 	let callback = null;
 	class FakeResizeObserver {
 		constructor(cb) {
 			callback = cb;
 		}
 		observe(el) {
-			observed = el;
+			observed.push(el);
 		}
 	}
 	const ctx = buildRemote({ ResizeObserver: FakeResizeObserver });
 	ctx.api.initTouchpad();
-	assert.equal(observed, ctx.nodes.modeSideBtns);
+	assert.ok(observed.includes(ctx.nodes.modeSideBtns));
 
 	ctx.nodes.modeSideBtns.offsetHeight = 300;
 	callback();
@@ -87,6 +87,38 @@ test("the mode buttons are re-measured whenever their column changes size", () =
 		ctx.root.style["--modes-extent"],
 		"300px",
 		"entering fullscreen resizes the buttons after the pad opened; the bar must follow",
+	);
+});
+
+test("the attendance keys' width is published, so an upright scanner keeps its names clear of them", () => {
+	const observed = [];
+	let callback = null;
+	class FakeResizeObserver {
+		constructor(cb) {
+			callback = cb;
+		}
+		observe(el) {
+			observed.push(el);
+		}
+	}
+	const ctx = buildRemote({ ResizeObserver: FakeResizeObserver });
+	ctx.api.initTouchpad();
+	assert.ok(observed.includes(ctx.nodes.scanKeys));
+
+	ctx.nodes.scanKeys.offsetWidth = 0;
+	callback();
+	assert.equal(
+		ctx.root.style["--scan-bar-w"],
+		undefined,
+		"a hidden bar measures nothing",
+	);
+
+	ctx.nodes.scanKeys.offsetWidth = 84;
+	callback();
+	assert.equal(
+		ctx.root.style["--scan-bar-w"],
+		"84px",
+		"Present grows the bar",
 	);
 });
 

@@ -85,15 +85,19 @@ function createApplicationMenu() {
 							},
 						]),
 				{ type: "separator" },
-				{
-					label: "Add Students…",
-					click: () => send("add-students"),
-				},
-				{
-					label: "Print QR Cards…",
-					click: () => send("print-qr-cards"),
-				},
-				{ type: "separator" },
+				...(courseMenuState.open
+					? [
+							{
+								label: "Add Students…",
+								click: () => send("add-students"),
+							},
+							{
+								label: "Print QR Cards…",
+								click: () => send("print-qr-cards"),
+							},
+							{ type: "separator" },
+						]
+					: []),
 				{
 					label: "Exit",
 					accelerator: "CmdOrCtrl+Q",

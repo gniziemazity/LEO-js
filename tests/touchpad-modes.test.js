@@ -640,12 +640,12 @@ test("a popup keeps its content clear of the bar, on whichever edge the bar is",
 	assert.match(CSS, /--header-h: 62px;/, "the bar and its 4px progress line");
 	assert.match(
 		CSS,
-		/body\.side-right \.overlay \{[^}]*?padding-left: calc\(14px \+ var\(--header-h\)\);/,
+		/body\.rotation-clockwise \.overlay \{[^}]*?padding-left: calc\(14px \+ var\(--header-h\)\);/,
 		"rotated 90deg, the popup's left edge is the top of the page",
 	);
 	assert.match(
 		CSS,
-		/body\.side-left \.overlay \{[^}]*?padding-right: calc\(14px \+ var\(--header-h\)\);/,
+		/body\.rotation-counterclockwise \.overlay \{[^}]*?padding-right: calc\(14px \+ var\(--header-h\)\);/,
 		"rotated the other way it is the popup's right edge",
 	);
 });

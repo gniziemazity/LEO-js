@@ -7,7 +7,8 @@ const DOUBLE_TAP_GAP_MS = 300;
 const TWO_FINGER_TAP_MS = 300;
 const MOVE_THRESHOLD = 8;
 let touchpadMode = "mouse";
-let touchpadSide = "right";
+let popupRotation = "clockwise";
+const POPUP_ROTATIONS = ["none", "clockwise", "counterclockwise"];
 let scrollAccum = 0;
 
 const touchpadModeHandlers = {};
@@ -80,12 +81,24 @@ function rotateCW(dx, dy) {
 	return { dx: -dy, dy: dx };
 }
 
-function rotateForSide(dx, dy) {
-	return touchpadSide === "left" ? rotateCW(dx, dy) : rotateCCW(dx, dy);
+function turnForRotation(rotation, dx, dy) {
+	if (rotation === "clockwise") return rotateCCW(dx, dy);
+	if (rotation === "counterclockwise") return rotateCW(dx, dy);
+	return { dx, dy };
 }
 
-function setTouchpadSide(side) {
-	touchpadSide = side || "right";
+function sidewaysRotation() {
+	return popupRotation === "counterclockwise"
+		? "counterclockwise"
+		: "clockwise";
+}
+
+function popupRotationOf(rotation) {
+	return POPUP_ROTATIONS.includes(rotation) ? rotation : "clockwise";
+}
+
+function setPopupRotation(rotation) {
+	popupRotation = popupRotationOf(rotation);
 }
 
 function findTouch(touches, id) {
@@ -101,7 +114,7 @@ function createPadGestures(opts) {
 			sendThrottleMs: SEND_THROTTLE_MS,
 			getMouseSensitivity: () => MOUSE_SENSITIVITY,
 			getScrollSensitivity: () => SCROLL_SENSITIVITY,
-			rotateForSide: (dx, dy) => rotateForSide(dx, dy),
+			rotate: (dx, dy) => turnForRotation(popupRotation, dx, dy),
 			getTwoFingerMode: () => "scroll",
 			onCursorMove: (d) => sendMessage("mouse-move", d),
 			onTap: (button) => sendMessage("mouse-click", { button }),
@@ -149,7 +162,7 @@ function createPadGestures(opts) {
 	function twoFingerMove(e, dx, dy) {
 		if (o.getTwoFingerMode() === "pinch") return o.movePinch(e);
 		const sens = o.getScrollSensitivity();
-		return o.onScroll({ dy: o.rotateForSide(dx * sens, dy * sens).dy });
+		return o.onScroll({ dy: o.rotate(dx * sens, dy * sens).dy });
 	}
 
 	function start(e) {
@@ -204,7 +217,7 @@ function createPadGestures(opts) {
 				oneFingerMoved = true;
 			}
 			const sens = o.getMouseSensitivity();
-			const rotated = o.rotateForSide(
+			const rotated = o.rotate(
 				(t.clientX - touchStartX) * sens,
 				(t.clientY - touchStartY) * sens,
 			);
@@ -427,6 +440,12 @@ function publishModesExtent() {
 		style.setProperty("--mode-btn-h", box.height + "px");
 		break;
 	}
+	const scanKeys = document.getElementById("scanKeys");
+	if (scanKeys && scanKeys.offsetWidth)
+		document.documentElement.style.setProperty(
+			"--scan-bar-w",
+			scanKeys.offsetWidth + "px",
+		);
 }
 
 function syncTouchpadToolbar() {
@@ -529,9 +548,12 @@ function setAutoTypingActive(active) {
 
 function initTouchpad() {
 	const overlay = document.getElementById("touchpadOverlay");
-	const modes = document.getElementById("modeSideBtns");
-	if (modes && typeof ResizeObserver === "function") {
-		new ResizeObserver(publishModesExtent).observe(modes);
+	if (typeof ResizeObserver === "function") {
+		const observer = new ResizeObserver(publishModesExtent);
+		for (const id of ["modeSideBtns", "scanKeys"]) {
+			const el = document.getElementById(id);
+			if (el) observer.observe(el);
+		}
 	}
 
 	for (const handler of Object.values(touchpadModeHandlers)) {
