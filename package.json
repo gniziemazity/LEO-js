@@ -1,6 +1,6 @@
 {
 	"name": "leo",
-	"version": "2.3.1",
+	"version": "2.4.0",
 	"description": "Live-coding Assistant for Teachers",
 	"author": "Radu Mariescu-Istodor <gniziemazity@gmail.com>",
 	"main": "src/main/main.js",
@@ -43,6 +43,7 @@
 			"!node_modules/.cache",
 			"!ideas",
 			"!plans/logs",
+			"!plans/*/logs",
 			"!tasks",
 			"!tests",
 			"!.venv",
