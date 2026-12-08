@@ -18,7 +18,12 @@ const DeskPopup = require("./desk-popup");
 const SimPanel = require("./sim-panel");
 const { buildArtificialLogEvents } = require("./log-event-builder");
 const { parseQuestionOptions } = require("../shared/question-options");
-const { COLOR_SETTINGS, defaultsFrom } = require("../shared/settings-schema");
+const {
+	COLOR_SETTINGS,
+	defaultsFrom,
+	popupsShown,
+	popupsPause,
+} = require("../shared/settings-schema");
 const { addChoices } = require("./block-types");
 const {
 	questionLogEntry,
@@ -86,6 +91,9 @@ window.leo = { lessonManager, cursorManager };
 
 let pendingQuestion = null;
 
+const showsPopups = () => popupsShown(settingsUI.currentSettings);
+cursorManager.pausesAtPopups = () => popupsPause(settingsUI.currentSettings);
+
 cursorManager.onEnterQuestionBlock = (question, timestamp) => {
 	const { text, options } = parseQuestionOptions(question);
 	pendingQuestion = {
@@ -96,7 +104,11 @@ cursorManager.onEnterQuestionBlock = (question, timestamp) => {
 	};
 	const students = fileOperations.getStudents();
 	const bgColor = getColor("questionColor");
-	deskPopup.showQuestion({ question: text, options, students, bgColor });
+	if (showsPopups()) {
+		deskPopup.showQuestion({ question: text, options, students, bgColor });
+	} else {
+		deskPopup.closeIf("question");
+	}
 	ipcRenderer.send("enter-question-block", {
 		question: text,
 		options,
@@ -131,7 +143,8 @@ cursorManager.onLeaveQuestionBlock = () => {
 
 function enterPausingBlock(type, payload, showCard) {
 	cursorManager.suspendAutoRunFor(type);
-	showCard.call(deskPopup, payload);
+	if (showsPopups()) showCard.call(deskPopup, payload);
+	else deskPopup.closeIf(type);
 	ipcRenderer.send(`enter-${type}-block`, payload);
 }
 

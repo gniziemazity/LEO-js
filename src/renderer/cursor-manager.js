@@ -97,6 +97,7 @@ class CursorManager {
 		this.onEnterGoToBlock = null;
 		this.onEnterSnippetBlock = null;
 		this.onLeaveSupportBlock = null;
+		this.pausesAtPopups = () => true;
 
 		this._blocks = {};
 
@@ -161,7 +162,9 @@ class CursorManager {
 		if (b.at === step.globalIndex) return false;
 		b.at = step.globalIndex;
 		if (opensWindow) b.open = true;
-		if (SUPPORT_BLOCKS[type].pausesAutoTyping) b.waiting = true;
+		if (SUPPORT_BLOCKS[type].pausesAutoTyping && this.pausesAtPopups()) {
+			b.waiting = true;
+		}
 		const note = stepToNoteEvent(step);
 		if (note) this.logManager.addEntry(note);
 		return true;
@@ -266,7 +269,8 @@ class CursorManager {
 	}
 
 	suspendAutoRunFor(type) {
-		this._block(type).resumeAuto = this.autoRunActive;
+		this._block(type).resumeAuto =
+			this.autoRunActive && this.pausesAtPopups();
 		if (this.autoRunActive) this.stopAutoRun();
 	}
 
@@ -286,6 +290,14 @@ class CursorManager {
 
 	questionWindowClosed() {
 		this._passBlock(this._block("question").at);
+	}
+
+	_unpausedPopupHere() {
+		if (this.pausesAtPopups()) return null;
+		const step = this.executionSteps[this.currentStepIndex];
+		if (!step || step.type !== "block") return null;
+		const here = (type) => this._block(type).at === step.globalIndex;
+		return SUPPORT_BLOCK_TYPES.some(here) ? step : null;
 	}
 
 	_broadcastProgress() {
@@ -439,7 +451,9 @@ class CursorManager {
 
 	async startAutoRun() {
 		if (this.autoRunActive) return;
-		if (PAUSING_TYPES.some((type) => this._block(type).waiting)) {
+		const popup = this._unpausedPopupHere();
+		if (popup) this._passBlock(popup.globalIndex);
+		if (popup || PAUSING_TYPES.some((type) => this._block(type).waiting)) {
 			ipcRenderer.send("auto-run-complete");
 			return;
 		}

@@ -2116,6 +2116,11 @@ body.rotation-counterclockwise .popup-modal > .popup-note-below {
 	background: var(--clr-selected-bg);
 }
 
+.go-to-block.active-block .go-to-note {
+	background: var(--clr-text);
+	color: var(--clr-yellow);
+}
+
 .go-to-note::placeholder {
 	color: var(--clr-note-text);
 	opacity: 0.45;

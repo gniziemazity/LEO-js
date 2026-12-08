@@ -136,6 +136,10 @@
 			}
 			.go-to-block.selected .go-to-note,
 			.go-to-block.multi-selected .go-to-note { background: ${c.selectedBlockColor}; }
+			.go-to-block.active-block .go-to-note {
+				background: ${c.activeBlockColor};
+				color: ${c.activeBlockTextColor};
+			}
 			.char.cursor { background: ${c.cursor}; }
 			.anchor-token.cursor { background: ${c.cursor}; }
 			.type-option[data-value="note"] { background: ${c.noteColor}; }

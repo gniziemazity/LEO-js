@@ -68,6 +68,8 @@ class SettingsManager {
 			teacherName: "Teacher",
 			editorTipSeen: false,
 			typingHotkeysOffWithRemote: false,
+			showPopups: true,
+			pauseAtPopups: true,
 		};
 
 		this.settings = this.load();

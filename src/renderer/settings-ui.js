@@ -6,6 +6,7 @@ const {
 	domFieldsFor,
 	typingHotkeysToText,
 	typingHotkeysFromText,
+	popupsShown,
 } = require("../shared/settings-schema");
 
 const COLOR_FIELDS = domFieldsFor(COLOR_SETTINGS);
@@ -80,6 +81,11 @@ class SettingsUI {
 			});
 		}
 
+		const showPopups = document.getElementById("showPopups");
+		if (showPopups) {
+			showPopups.addEventListener("change", () => this.syncPauseAtPopups());
+		}
+
 		const sensitivitySlider = document.getElementById("touchpadSensitivity");
 		if (sensitivitySlider) {
 			sensitivitySlider.addEventListener("input", (e) => {
@@ -135,7 +141,17 @@ class SettingsUI {
 		document.getElementById("typingHotkeysOffWithRemote").checked =
 			settings.typingHotkeysOffWithRemote === true;
 
+		document.getElementById("showPopups").checked = popupsShown(settings);
+		document.getElementById("pauseAtPopups").checked =
+			settings.pauseAtPopups !== false;
+		this.syncPauseAtPopups();
+
 		this.updateSpeedVisibility(settings.hotkeyMode || "single-key");
+	}
+
+	syncPauseAtPopups() {
+		document.getElementById("pauseAtPopups").disabled =
+			!document.getElementById("showPopups").checked;
 	}
 
 	_applyFields(fields, values) {
@@ -217,6 +233,8 @@ class SettingsUI {
 			typingHotkeysOffWithRemote: document.getElementById(
 				"typingHotkeysOffWithRemote",
 			).checked,
+			showPopups: document.getElementById("showPopups").checked,
+			pauseAtPopups: document.getElementById("pauseAtPopups").checked,
 		};
 
 		ipcRenderer.send("save-settings", settings);

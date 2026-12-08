@@ -6,13 +6,21 @@ const {
 	animateQuestionWindowOnScreen,
 } = require("./floating-window-manager");
 
+let asking = false;
+
 function questionAwaitingShow() {
 	return (
+		asking &&
 		floatState.questionWindowIsLesson &&
 		!floatState.questionShown &&
-		_questionFloat.isAlive() &&
-		state.pauseReasons.has("question")
+		_questionFloat.isAlive()
 	);
+}
+
+function beginQuestion(pauses) {
+	asking = true;
+	if (pauses) state.pause("question");
+	else state.unpause("question");
 }
 
 function showQuestion(animate) {
@@ -34,12 +42,14 @@ function rearmQuestionShow() {
 }
 
 function endQuestion() {
+	asking = false;
 	state.unpause("question");
 	hotkeyManager.unregisterConfirmPopup();
 }
 
 module.exports = {
 	questionAwaitingShow,
+	beginQuestion,
 	showQuestion,
 	armQuestionShow,
 	rearmQuestionShow,

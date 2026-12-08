@@ -10,6 +10,7 @@ const state = require("./state");
 const { sleep, isMacOS, primaryModifier } = require("./platform");
 const { warnRemoteInput } = require("./remote-input");
 const { isFileName } = require("../shared/go-to-target");
+const { popupsShown, popupsPause } = require("../shared/settings-schema");
 
 function mediaPopup(type) {
 	return {
@@ -55,16 +56,29 @@ const PASTE_SETTLE_MS = 300;
 
 let openPopup = null;
 let openPayload = null;
+let openShown = false;
 let pendingName = null;
 let onNameProgress = null;
 
+function popupSettings() {
+	return {
+		showPopups: settingsManager.get("showPopups"),
+		pauseAtPopups: settingsManager.get("pauseAtPopups"),
+	};
+}
+
 function enterPopup(type, payload) {
 	const popup = PAUSING_POPUPS[type];
+	const settings = popupSettings();
+	const shown = popupsShown(settings);
+	if (openPopup && openShown && !shown) PAUSING_POPUPS[openPopup].ended();
 	openPopup = type;
 	openPayload = payload;
-	state.pause("popup");
+	openShown = shown;
+	if (popupsPause(settings)) state.pause("popup");
+	else state.unpause("popup");
 	if (popup.onEnter) popup.onEnter(payload);
-	popup.started(payload);
+	if (openShown) popup.started(payload);
 	armPopupKeys();
 }
 
@@ -92,13 +106,15 @@ function confirmKeyFor(type) {
 function endPopup(type) {
 	if (openPopup !== type) return false;
 	const popup = PAUSING_POPUPS[type];
+	const shown = openShown;
 	openPopup = null;
 	openPayload = null;
+	openShown = false;
 	pendingName = null;
 	hotkeyManager.unregisterConfirmPopup();
 	state.unpause("popup");
 	if (popup.onExit) popup.onExit();
-	popup.ended();
+	if (shown) popup.ended();
 	return true;
 }
 
@@ -264,6 +280,7 @@ function setNameProgressHandler(fn) {
 }
 
 module.exports = {
+	popupSettings,
 	enterPopup,
 	endPopup,
 	confirmPopup,

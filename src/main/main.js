@@ -61,6 +61,7 @@ const {
 const { registerToolExport } = require("./tool-export");
 const { releaseHeldMouseButton } = require("./remote-input");
 const {
+	popupSettings,
 	enterPopup,
 	endPopup,
 	confirmPopup,
@@ -78,10 +79,12 @@ const {
 } = require("./popups");
 const {
 	showQuestion,
+	beginQuestion,
 	armQuestionShow,
 	rearmQuestionShow,
 	endQuestion,
 } = require("./question-show");
+const { popupsShown, popupsPause } = require("../shared/settings-schema");
 const { createAutoPilot } = require("./auto-pilot");
 
 const MainProcessTimer = require("./main-timer");
@@ -373,13 +376,18 @@ ipcMain.on("open-qr-cards", (event, file) => {
 ipcMain.on(
 	"enter-question-block",
 	(event, { question, options, students, bgColor }) => {
-		state.pause("question");
-		broadcastServer.broadcastQuestionStarted(
-			question,
-			students,
-			bgColor,
-			options,
-		);
+		const popup = popupSettings();
+		beginQuestion(popupsPause(popup));
+		if (popupsShown(popup)) {
+			broadcastServer.broadcastQuestionStarted(
+				question,
+				students,
+				bgColor,
+				options,
+			);
+		} else {
+			broadcastServer.broadcastQuestionEnded();
+		}
 		openQuestionWindow(question, bgColor, null, options);
 		armQuestionShow();
 	},
@@ -615,6 +623,7 @@ ipcMain.on("set-active", (event, isActive) => {
 		state.clearQueue();
 		state.send("stop-auto-run");
 		hotkeyManager.registerAutoTypingHotkeys();
+		hotkeyManager.refreshLayoutKeys();
 		armConfirmKey();
 	} else {
 		hotkeyManager.unregisterAutoTypingHotkeys();
@@ -741,6 +750,7 @@ function reapplySettings() {
 	}
 	armConfirmKey();
 	keyboardHandler.updatePlatformSettings();
+	hotkeyManager.refreshLayoutKeys();
 }
 
 function armConfirmKey() {
@@ -826,6 +836,7 @@ async function createWindow() {
 	}
 	broadcastServer.updateSettings(settingsManager.getAll());
 	hotkeyManager.registerSystemShortcuts();
+	hotkeyManager.refreshLayoutKeys();
 	state.mainWindow.webContents.on("did-finish-load", () => {
 		state.send("settings-loaded", settingsManager.getAll());
 		autoPilot.sync();

@@ -4,10 +4,10 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { loadModule } = require("./helpers/load-module");
 
-function harness({ lesson = true, alive = true, paused = true } = {}) {
+function harness({ lesson = true, alive = true, asking = true } = {}) {
 	const events = [];
 	let key = null;
-	const pauseReasons = new Set(paused ? ["question"] : []);
+	const pauseReasons = new Set();
 	const floatState = { questionWindowIsLesson: lesson, questionShown: false };
 	const mod = loadModule("src/main/question-show.js", {
 		"./context": {
@@ -27,6 +27,7 @@ function harness({ lesson = true, alive = true, paused = true } = {}) {
 		},
 		"./state": {
 			pauseReasons,
+			pause: (r) => pauseReasons.add(r),
 			unpause: (r) => {
 				pauseReasons.delete(r);
 				events.push(["unpause", r]);
@@ -39,6 +40,7 @@ function harness({ lesson = true, alive = true, paused = true } = {}) {
 			animateQuestionWindowOnScreen: () => events.push(["animate"]),
 		},
 	});
+	if (asking) mod.beginQuestion(true);
 	return {
 		mod,
 		events,
@@ -93,10 +95,23 @@ test("a student-interaction window is never armed for", () => {
 	assert.equal(h.mod.questionAwaitingShow(), false);
 });
 
-test("a closed window or a released pause is not awaiting a Show", () => {
+test("a closed window or an ended question is not awaiting a Show", () => {
 	assert.equal(harness({ alive: false }).mod.questionAwaitingShow(), false);
-	assert.equal(harness({ paused: false }).mod.questionAwaitingShow(), false);
-	assert.equal(harness().mod.questionAwaitingShow(), true);
+	assert.equal(harness({ asking: false }).mod.questionAwaitingShow(), false);
+	const h = harness();
+	assert.equal(h.mod.questionAwaitingShow(), true);
+	h.mod.endQuestion();
+	assert.equal(h.mod.questionAwaitingShow(), false);
+});
+
+test("with Pause at popups off the question does not pause, and Show still works", () => {
+	const h = harness({ asking: false });
+	h.mod.beginQuestion(false);
+	assert.equal(h.pauseReasons.size, 0, "the next auto-typing key passes it");
+	assert.equal(h.mod.questionAwaitingShow(), true);
+	h.mod.armQuestionShow();
+	h.press();
+	assert.equal(h.floatState.questionShown, true);
 });
 
 test("the phone's Show button also drops the key", () => {

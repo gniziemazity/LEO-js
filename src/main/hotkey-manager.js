@@ -2,6 +2,7 @@ const { globalShortcut } = require("electron");
 const state = require("./state");
 const { isMacOS } = require("./platform");
 const { HOTKEY_SETTINGS } = require("../shared/settings-schema");
+const { needsLayout, lookupLayoutKeys } = require("./layout-keys");
 
 const CHORD_GUARD_MS = 150;
 const KEY_REPEAT_GAP_MS = 150;
@@ -20,10 +21,6 @@ const MODIFIER_ALIASES = {
 const SPACE = " ";
 
 const swallow = () => {};
-
-function acceleratorFor(key) {
-	return key === SPACE ? "Space" : key;
-}
 
 function keyNamed(name) {
 	const key = String(name).toLowerCase();
@@ -75,6 +72,45 @@ class HotkeyManager {
 		this.pasteKey = null;
 		this.remoteConnected = false;
 		this.chordLayers = new Map();
+		this.layoutAccelerators = new Map();
+	}
+
+	acceleratorFor(key) {
+		const lower = String(key).toLowerCase();
+		if (needsLayout(lower)) return this.layoutAccelerators.get(lower) || null;
+		return key === SPACE ? "Space" : key;
+	}
+
+	async refreshLayoutKeys() {
+		try {
+			const typing = () => this.settingsManager.get("hotkeys.typing") || [];
+			const found = await lookupLayoutKeys(typing());
+			const moved = [];
+			let changed = false;
+			for (const [key, accelerator] of found) {
+				const before = this.layoutAccelerators.get(key);
+				if (before === accelerator) continue;
+				changed = true;
+				this.layoutAccelerators.set(key, accelerator);
+				if (before) moved.push(before);
+				if (!accelerator) {
+					console.warn(
+						`[LEO] hotkey unavailable: ${key} is not on this keyboard layout`,
+					);
+				}
+			}
+			if (!changed) return;
+			if (state.isActive) this.registerAutoTypingHotkeys();
+			const wanted = new Set(
+				typing().map((key) => this.acceleratorFor(key)),
+			);
+			for (const accelerator of moved) {
+				if (!wanted.has(accelerator))
+					globalShortcut.unregister(accelerator);
+			}
+		} catch (error) {
+			console.error("[LEO] keyboard layout lookup failed:", error);
+		}
 	}
 
 	handleKey(letter) {
@@ -176,7 +212,7 @@ class HotkeyManager {
 		const guards = new Map();
 		for (const key of this.settingsManager.get("hotkeys.typing") || []) {
 			if (!takesGuards(key)) continue;
-			const accelerator = `${modifiers}+${acceleratorFor(key)}`;
+			const accelerator = `${modifiers}+${this.acceleratorFor(key)}`;
 			if (globalShortcut.isRegistered(accelerator)) continue;
 			if (globalShortcut.register(accelerator, swallow)) {
 				guards.set(String(key).toLowerCase(), accelerator);
@@ -256,8 +292,8 @@ class HotkeyManager {
 
 	registerKey(letter) {
 		if (!this.autoTypingHotkeysEnabled()) return;
-		const accelerator = acceleratorFor(letter);
-		if (globalShortcut.isRegistered(accelerator)) return;
+		const accelerator = this.acceleratorFor(letter);
+		if (!accelerator || globalShortcut.isRegistered(accelerator)) return;
 		globalShortcut.register(accelerator, () => this.handleKey(letter));
 	}
 
@@ -341,7 +377,8 @@ class HotkeyManager {
 	}
 
 	unregisterKey(letter) {
-		globalShortcut.unregister(acceleratorFor(letter));
+		const accelerator = this.acceleratorFor(letter);
+		if (accelerator) globalShortcut.unregister(accelerator);
 	}
 
 	unregisterAll() {

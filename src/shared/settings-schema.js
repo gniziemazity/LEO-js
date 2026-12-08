@@ -72,6 +72,14 @@ function typingHotkeysFromText(text) {
 	return [...new Set(keys)].filter((key) => key === " " || key.trim());
 }
 
+function popupsShown(settings) {
+	return settings?.showPopups !== false;
+}
+
+function popupsPause(settings) {
+	return popupsShown(settings) && settings?.pauseAtPopups !== false;
+}
+
 function defaultsFrom(settings) {
 	const out = {};
 	for (const s of settings) out[s.key] = s.value;
@@ -89,4 +97,6 @@ module.exports = {
 	domFieldsFor,
 	typingHotkeysToText,
 	typingHotkeysFromText,
+	popupsShown,
+	popupsPause,
 };

@@ -51,6 +51,12 @@ button: a pinned window stays up after you move on, and a 📌 appears next to t
 mouse and keyboard buttons on the phone; tap it to unpin. A window whose block is
 already behind you then closes; one whose block is still current stays.
 
+Two settings change this. Untick **Pause at popups** and a popup no longer waits
+for **OK**: the next auto-typing key closes it, as its ✕ would. Untick **Show
+popups** and no popup appears at all: auto-typing stops on the block, and the next
+key moves past it. Image and web windows still open, and `Ctrl+Enter` still
+does the block's main job.
+
 `Ctrl+Enter` does a popup's main job. On a code snippet it pastes into the
 editor you are in and carries on (the phone's **Paste** does the same, so the
 snippet popup has no separate OK). On a go-to that creates a file it starts
@@ -238,6 +244,8 @@ The Emordnilap plan was used during this [live stream](https://www.youtube.com/l
 ### Auto-typing Hotkeys
 
 By default, **any letter key (a-z)** advances the cursor while auto-typing is on.
+On Windows, letters such as å, ö and ä work too: LEO registers whichever key
+types them on your current keyboard layout.
 
 All hotkeys are customizable via Settings.
 
@@ -285,7 +293,7 @@ Access settings via File → Settings (`Ctrl+,`).
 
 #### Hotkeys
 
-- Auto-typing hotkeys (default: a-z)
+- Auto-typing hotkeys (default: a-z; on Windows also letters like å, ö, ä)
 - Toggle auto-typing shortcut
 - Navigation shortcuts (step backward/forward)
 - System shortcuts (always on top, transparency)
@@ -294,6 +302,8 @@ Access settings via File → Settings (`Ctrl+,`).
 
 - **Mode**: Single Key (one character per press) or Auto-Run (one press types the rest of the block)
 - **Auto-Run Speed**: Configurable speed slider (10-200ms) when using Auto-Run mode
+- **Show popups**: Show a block's popup on the phone and in LEO's window (on by default)
+- **Pause at popups**: Wait for **OK** at a popup; when off, the next auto-typing key closes it (on by default)
 
 #### Colors
 
