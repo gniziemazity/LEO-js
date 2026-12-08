@@ -4,7 +4,7 @@ const { pathToFileURL } = require("url");
 const path = require("path");
 const fs = require("fs");
 const { copyStartFiles, isDirectory } = require("../shared/start-folder");
-const { planName } = require("../shared/plan-name");
+const { lessonFolderFor } = require("../shared/lesson-folder");
 const { windowHandles, maximizeVSCode } = require("./vscode-window");
 
 let courseMenuState = { open: false, plans: [], currentPath: "" };
@@ -50,24 +50,14 @@ function setCourseMenuState(payload) {
 }
 
 function currentCourseContext() {
-	const lessonPath = courseMenuState.currentPath;
-	if (!lessonPath || !courseMenuState.open) return null;
-	const plansDir = path.dirname(lessonPath);
-	if (path.basename(plansDir).toLowerCase() !== "plans") return null;
-	return {
-		courseRoot: path.dirname(plansDir),
-		lesson: planName(lessonPath),
-	};
-}
-
-function lessonDir(ctx) {
-	return path.join(ctx.courseRoot, "lessons", ctx.lesson);
+	if (!courseMenuState.open) return null;
+	return lessonFolderFor(courseMenuState.currentPath);
 }
 
 function lessonWorkspaceFolder() {
 	const ctx = currentCourseContext();
 	if (!ctx) return null;
-	const folder = lessonDir(ctx);
+	const folder = ctx.dir;
 	try {
 		fs.mkdirSync(folder, { recursive: true });
 	} catch (_) {}
@@ -154,7 +144,7 @@ async function toolAvailability() {
 		availability = { ...NO_TOOLS };
 		return availability;
 	}
-	const dir = lessonDir(ctx);
+	const dir = ctx.dir;
 	availability = {
 		timeline: findLogFiles(dir).length > 0,
 		students: await hasRemarksFile(dir),
@@ -179,7 +169,7 @@ async function refreshToolAvailability() {
 
 function openSimulator(notifyRenderer, openTool = openLessonTool) {
 	const ctx = currentCourseContext();
-	if (ctx && hasRealLog(lessonDir(ctx))) {
+	if (ctx && hasRealLog(ctx.dir)) {
 		openTool(SIMULATOR_TOOL);
 		return;
 	}

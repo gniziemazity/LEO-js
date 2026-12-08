@@ -27,6 +27,7 @@ const {
 	celebratesAnswer,
 } = require("../shared/interaction-view");
 const { hasBlockControls } = require("../shared/blocks");
+const { finalizeLesson } = require("../shared/lesson-folder");
 const path = require("path");
 const fs = require("fs");
 
@@ -59,8 +60,8 @@ const deskPopup = new DeskPopup((type, args) =>
 	ipcRenderer.send("desk-action", { type, args }),
 );
 const simPanel = new SimPanel(lessonManager, () => lessonRenderer.caretFocus());
-lessonManager.onChange(() => simPanel.changed());
-lessonRenderer.onRendered = () => simPanel.changed();
+lessonManager.onChange(() => simPanel.schedule());
+lessonRenderer.onRendered = () => simPanel.schedule();
 
 const courseManager = new CourseManager();
 const fileOperations = new FileOperations(
@@ -181,6 +182,14 @@ fileOperations.onStudentsLoaded = (students) => {
 let presentStudents = null;
 logManager.onInitialized = () => {
 	if (presentStudents) logManager.addEntry({ attendance: presentStudents });
+};
+logManager.onFinalized = (planPath) => {
+	if (!planPath) return;
+	try {
+		finalizeLesson(planPath);
+	} catch (e) {
+		console.error("[LEO] finalizing the lesson failed:", e);
+	}
 };
 
 fileOperations.onLessonLoaded = () => courseUI.refresh();

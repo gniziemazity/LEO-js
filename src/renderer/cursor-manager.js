@@ -534,14 +534,10 @@ class CursorManager {
 		if (this.currentStepIndex < this.executionSteps.length) this._stepOne(1);
 	}
 
-	restoreConsumedSteps() {
-		setTimeout(() => {
-			this.executionSteps.forEach((step, i) => {
-				if (i < this.currentStepIndex)
-					step.element.classList.add("consumed");
-			});
-			this.updateCursor();
-		}, 0);
+	markConsumedSteps() {
+		const end = Math.min(this.currentStepIndex, this.executionSteps.length);
+		for (let i = 0; i < end; i++)
+			this.executionSteps[i].element.classList.add("consumed");
 	}
 }
 

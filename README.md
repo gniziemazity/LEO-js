@@ -323,6 +323,13 @@ LEO automatically logs all keystrokes and interactions during sessions for analy
 - Format: `lessonname_key_presses_TIMESTAMP.log` (JSON), written through a
   `.log.jsonl` journal that is recovered after a crash
 - Includes session metadata (start time, lesson name, etc.)
+- For a plan in a course, closing it (opening another plan, File ▸ New or
+  quitting) copies its newest taught session to
+  `lessons/<lesson>/<lesson>.log`, and the code in `lessons/<lesson>/` to
+  `lessons/<lesson>/correct/`, ready for the lesson tools. A session counts as
+  taught once a character was typed or a snippet passed. Nothing is copied
+  once the lesson has been graded (`anon_ids/` exists) or when the folder
+  already holds another `.log`.
 
 ## 🐛 Troubleshooting
 

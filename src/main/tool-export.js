@@ -1,8 +1,7 @@
 const fs = require("fs");
 const path = require("path");
+const { LESSON_FILE_RE } = require("../shared/lesson-folder");
 
-const EXPORT_EXT =
-	/\.(html|htm|css|js|ts|tsx|py|json|png|jpe?g|gif|svg|webp|ico|bmp|mp3|wav|ogg|m4a|aac|flac|mp4|webm|ogv|mov)$/i;
 const BAD_SEGMENT = /[\u0000-\u001f:<>"|?*]/;
 const MAX_FILES = 1000;
 const MAX_BYTES = 200 * 1024 * 1024;
@@ -23,7 +22,7 @@ function planExport(files) {
 			parts.some(
 				(p) => !p || p === "." || p === ".." || BAD_SEGMENT.test(p),
 			) ||
-			!EXPORT_EXT.test(rel)
+			!LESSON_FILE_RE.test(rel)
 		) {
 			throw new Error(`Refusing to write "${rel}".`);
 		}

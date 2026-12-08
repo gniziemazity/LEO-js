@@ -18,6 +18,7 @@ let courseNo = 0;
 function makeCourse() {
 	const root = path.join(ROOT, `course${courseNo++}`);
 	fs.mkdirSync(path.join(root, "plans"), { recursive: true });
+	fs.writeFileSync(path.join(root, ".leo-course"), "{}");
 	const plan = path.join(root, "plans", "part_1.leo");
 	fs.writeFileSync(plan, "[]");
 	tools.setCourseMenuState({ open: true, plans: [], currentPath: plan });
@@ -59,6 +60,13 @@ test("a plan with no start folder opens an empty lesson folder", () => {
 	const c = makeCourse();
 	assert.equal(tools.lessonWorkspaceFolder(), c.lesson);
 	assert.deepEqual(fs.readdirSync(c.lesson), []);
+});
+
+test("a plans folder with no .leo-course above it is not a course", () => {
+	const c = makeCourse();
+	fs.rmSync(path.join(c.root, ".leo-course"));
+	assert.equal(tools.lessonWorkspaceFolder(), null);
+	assert.equal(fs.existsSync(path.join(c.root, "lessons")), false);
 });
 
 test("with no data, only the Simulator is offered", async () => {

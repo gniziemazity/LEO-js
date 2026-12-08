@@ -931,7 +931,7 @@ body.sim-panel-on {
 }
 
 body.sim-panel-on #main-layout {
-	flex: 1 1 auto;
+	flex: 1 1 0;
 	min-height: 0;
 	padding-right: calc(var(--editor-sidebar-w) + var(--sim-panel-w));
 }

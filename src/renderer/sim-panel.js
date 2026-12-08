@@ -28,7 +28,6 @@ class SimPanel {
 		this.focusOf = focusOf;
 		this.visible = false;
 		this.timer = null;
-		this.version = 0;
 		this.shownKey = null;
 		this.files = [];
 		this.marks = {};
@@ -104,11 +103,6 @@ class SimPanel {
 		});
 	}
 
-	changed() {
-		this.version++;
-		this.schedule();
-	}
-
 	schedule() {
 		if (!this.visible) return;
 		this._cancel();
@@ -127,11 +121,12 @@ class SimPanel {
 	regenerate() {
 		if (!this.visible || !this.codeEl) return;
 		const focus = this.focusOf();
-		const key = JSON.stringify([this.version, focus]);
+		const blocks = this.lessonManager.getAllBlocks();
+		const key = JSON.stringify([blocks, focus]);
 		if (key === this.shownKey) return;
 		this.shownKey = key;
 
-		const view = replayMarked(this.lessonManager.getAllBlocks(), focus);
+		const view = replayMarked(blocks, focus);
 		const focusIndex = focus ? focus.index : null;
 		const newBlock = focusIndex !== this.focusIndex;
 		this.focusIndex = focusIndex;

@@ -41,6 +41,16 @@ const BLOCK_RENDERERS = {
 	include: "renderIncludeBlock",
 };
 
+const STEP_FIELDS = ["type", "blockIndex", "globalIndex", "char", "value"];
+
+function samePlan(a, b) {
+	if (!a || a.blocksKey !== b.blocksKey || a.steps.length !== b.steps.length)
+		return false;
+	return a.steps.every((step, i) =>
+		STEP_FIELDS.every((k) => step[k] === b.steps[i][k]),
+	);
+}
+
 class LessonRenderer {
 	constructor(lessonManager, uiManager, cursorManager, undoManager = null) {
 		this.lessonManager = lessonManager;
@@ -53,6 +63,8 @@ class LessonRenderer {
 		this.openSnippets = new Set();
 		this.startCollapsed = true;
 		this._goToExcerpts = new Map();
+		this._excerptsKey = null;
+		this._sentPlan = null;
 		this.onRendered = null;
 	}
 
@@ -175,7 +187,11 @@ class LessonRenderer {
 		let globalStepCounter = 0;
 
 		const blocks = this.lessonManager.getAllBlocks();
-		this._goToExcerpts = computeGoToExcerpts(blocks);
+		const blocksKey = JSON.stringify(blocks);
+		if (blocksKey !== this._excerptsKey) {
+			this._excerptsKey = blocksKey;
+			this._goToExcerpts = computeGoToExcerpts(blocks);
+		}
 
 		blocks.forEach((block, blockIdx) => {
 			const blockDiv = this.uiManager.createBlockElement(block, blockIdx);
@@ -203,6 +219,7 @@ class LessonRenderer {
 		this.cursorManager.setExecutionSteps(executionSteps);
 
 		if (isAutoTypingActive) {
+			this.cursorManager.markConsumedSteps();
 			this.cursorManager.updateCursor();
 		}
 
@@ -1065,15 +1082,18 @@ class LessonRenderer {
 		if (!steps) return;
 		if (!this.uiManager.remotesConnected) return;
 
+		const blocks = this.lessonManager.getAllBlocks();
+		const plan = {
+			blocksKey: JSON.stringify(blocks),
+			steps: steps.map((step) =>
+				Object.fromEntries(STEP_FIELDS.map((k) => [k, step[k]])),
+			),
+		};
+		if (samePlan(this._sentPlan, plan)) return;
+		this._sentPlan = plan;
 		ipcRenderer.send("update-plan-data", {
-			blocks: this.lessonManager.getAllBlocks(),
-			executionSteps: steps.map((step) => ({
-				type: step.type,
-				blockIndex: step.blockIndex,
-				globalIndex: step.globalIndex,
-				char: step.char,
-				value: step.value,
-			})),
+			blocks,
+			executionSteps: plan.steps,
 		});
 	}
 }

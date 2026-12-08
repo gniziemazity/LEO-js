@@ -166,6 +166,7 @@ class LogManager {
 			} catch (_) {}
 			this.journalPath = null;
 		}
+		if (this.onFinalized) this.onFinalized(this.currentLessonPath);
 	}
 
 	static writeAtomic(filePath, data) {

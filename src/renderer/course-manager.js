@@ -7,8 +7,8 @@ const { writeFileAtomicSync } = require("../shared/atomic-write");
 const { PLAN_EXT_RE, planName } = require("../shared/plan-name");
 const { parseStudentId } = require("../shared/interaction-view");
 const { isDirectory } = require("../shared/start-folder");
+const { COURSE_META_FILE } = require("../shared/lesson-folder");
 
-const COURSE_META_FILE = ".leo-course";
 const STUDENTS_CSV = "students.csv";
 const ALTER_EGO_FILE = "alter-egos.txt";
 const STUDENTS_HEADER = "Student ID;Student Name;Student Number;Alter Ego";

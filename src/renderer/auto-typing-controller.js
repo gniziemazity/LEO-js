@@ -18,10 +18,6 @@ class AutoTypingController {
 		ipcRenderer.send("set-active", isCurrentlyInactive);
 
 		this.lessonRenderer.render();
-
-		if (isCurrentlyInactive && this.cursorManager.getCurrentStep() > 0) {
-			this.cursorManager.restoreConsumedSteps();
-		}
 	}
 }
 
