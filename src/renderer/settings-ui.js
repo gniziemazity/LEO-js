@@ -131,6 +131,8 @@ class SettingsUI {
 
 		document.getElementById("popupRotation").value =
 			settings.popupRotation || "clockwise";
+		document.getElementById("forcePortrait").checked =
+			settings.forcePortrait !== false;
 
 		this.applyRegistrySelects(settings);
 
@@ -226,6 +228,7 @@ class SettingsUI {
 				document.getElementById("touchpadSensitivity").value,
 			),
 			popupRotation: document.getElementById("popupRotation").value,
+			forcePortrait: document.getElementById("forcePortrait").checked,
 			...this.registrySelectValues(),
 			teacherName: document.getElementById("teacherName")
 				? document.getElementById("teacherName").value.trim() || "Teacher"

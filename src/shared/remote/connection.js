@@ -11,6 +11,7 @@ let keepAliveVideo = null;
 let reconnectTimer = null;
 let reconnectDelay = RECONNECT_BASE_MS;
 let connectionHandler = null;
+let portraitForced = true;
 
 function setMessageHandler(handler) {
 	messageHandler = handler;
@@ -146,11 +147,31 @@ function startScreenKeepAlive() {
 	if (started && started.catch) started.catch(() => {});
 }
 
+function screenOrientation() {
+	return window.screen && window.screen.orientation;
+}
+
 function lockPortrait() {
-	const orientation = window.screen && window.screen.orientation;
+	if (!portraitForced) return;
+	const orientation = screenOrientation();
 	if (!orientation || typeof orientation.lock !== "function") return;
 	const locking = orientation.lock("portrait");
 	if (locking && locking.catch) locking.catch(() => {});
+}
+
+function unlockOrientation() {
+	const orientation = screenOrientation();
+	if (!orientation || typeof orientation.unlock !== "function") return;
+	try {
+		orientation.unlock();
+	} catch (e) {}
+}
+
+function setForcePortrait(forced) {
+	if (forced === portraitForced) return;
+	portraitForced = forced;
+	if (forced) lockPortrait();
+	else unlockOrientation();
 }
 
 function goFullscreen() {

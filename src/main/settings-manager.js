@@ -62,6 +62,7 @@ class SettingsManager {
 			autoRunSpeed: 50,
 			touchpadSensitivity: 3,
 			popupRotation: "clockwise",
+			forcePortrait: true,
 			floatingTheme: "solid",
 			randomizerStyle: "shuffle",
 			answerEffect: "fireworks",

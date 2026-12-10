@@ -91,7 +91,7 @@ function build(opts = {}) {
 				protocol: "http:",
 				search: "?t=token",
 			},
-			screen: {},
+			screen: opts.screen || {},
 			addEventListener() {},
 		},
 		navigator: {},
@@ -113,7 +113,7 @@ function build(opts = {}) {
 	const src =
 		fs.readFileSync(CONNECTION, "utf-8") +
 		"\n;module.exports={connect,sendMessage,setMessageHandler," +
-		"setConnectionHandler,currentSocket:()=>ws};";
+		"setConnectionHandler,setForcePortrait,currentSocket:()=>ws};";
 
 	new Function(...Object.keys(sandbox), src)(...Object.values(sandbox));
 

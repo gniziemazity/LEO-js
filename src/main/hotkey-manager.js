@@ -2,7 +2,7 @@ const { globalShortcut } = require("electron");
 const state = require("./state");
 const { isMacOS } = require("./platform");
 const { HOTKEY_SETTINGS } = require("../shared/settings-schema");
-const { needsLayout, lookupLayoutKeys } = require("./layout-keys");
+const { needsLayout, lookupLayout } = require("./layout-keys");
 
 const CHORD_GUARD_MS = 150;
 const KEY_REPEAT_GAP_MS = 150;
@@ -73,6 +73,7 @@ class HotkeyManager {
 		this.remoteConnected = false;
 		this.chordLayers = new Map();
 		this.layoutAccelerators = new Map();
+		this.altGrKeys = new Map();
 	}
 
 	acceleratorFor(key) {
@@ -81,10 +82,15 @@ class HotkeyManager {
 		return key === SPACE ? "Space" : key;
 	}
 
+	altGrKeyFor(char) {
+		return this.altGrKeys.get(char) || null;
+	}
+
 	async refreshLayoutKeys() {
 		try {
 			const typing = () => this.settingsManager.get("hotkeys.typing") || [];
-			const found = await lookupLayoutKeys(typing());
+			const { accelerators: found, altGr } = await lookupLayout(typing());
+			this.altGrKeys = altGr;
 			const moved = [];
 			let changed = false;
 			for (const [key, accelerator] of found) {

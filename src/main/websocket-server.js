@@ -9,9 +9,15 @@ const QRCode = require("qrcode");
 const EventEmitter = require("events");
 const plugin = require("./plugin");
 const InteractionView = require("../shared/interaction-view");
+const REMOTE_MANIFEST = require("../shared/manifest.json");
 
 const MAX_ID_LIST = 2000;
 const MAX_POLL_OPTIONS = 8;
+
+function remoteManifest(settings) {
+	const forced = settings?.forcePortrait !== false;
+	return { ...REMOTE_MANIFEST, orientation: forced ? "portrait" : "any" };
+}
 
 function shortText(v, max) {
 	return typeof v === "string" ? v.slice(0, max) : "";
@@ -228,6 +234,11 @@ class LEOBroadcastServer extends EventEmitter {
 	async start() {
 		this.app.get("/", (req, res) => {
 			res.sendFile(path.join(__dirname, "../remote.html"));
+		});
+		this.app.get("/manifest.json", (req, res) => {
+			res.set("Cache-Control", "no-cache");
+			res.type("application/manifest+json");
+			res.send(JSON.stringify(remoteManifest(this.currentState.settings)));
 		});
 		this.app.use(express.static(__dirname + "/../shared/"));
 

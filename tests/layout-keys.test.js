@@ -20,6 +20,35 @@ test("VkKeyScan's answers on a Finnish layout become the accelerators for those 
 	assert.equal(found.get("é"), null, "needs AltGr, so it is not a plain key");
 });
 
+test("the characters a layout types with AltGr are the ones VkKeyScan gives Ctrl+Alt", () => {
+	const finnish = layoutKeys.layoutFrom(
+		"64 1586\r\n123 1591\r\n92 1723\r\n34 306\r\n181 1613\r\n97 65\r\n8364 -1\r\n",
+		[],
+	);
+	assert.deepEqual(finnish.altGr.get("@"), { key: "2", shift: false });
+	assert.deepEqual(finnish.altGr.get("{"), { key: "7", shift: false });
+	assert.deepEqual(
+		finnish.altGr.get("\\"),
+		{ key: "\\", shift: false },
+		"an OEM key is pressed by its own character, which libnut looks up on the live layout",
+	);
+	assert.deepEqual(finnish.altGr.get("µ"), { key: "m", shift: false });
+	assert.equal(finnish.altGr.has('"'), false, "Shift alone is not AltGr");
+	assert.equal(finnish.altGr.has("a"), false);
+	assert.equal(finnish.altGr.has("€"), false, "not on the layout");
+
+	const romanian = layoutKeys.layoutFrom("123 2011\r\n64 306\r\n", []);
+	assert.deepEqual(romanian.altGr.get("{"), { key: "{", shift: true });
+	assert.equal(romanian.altGr.has("@"), false);
+});
+
+test("only the hotkeys get accelerators, however many characters were looked up", () => {
+	const layout = layoutKeys.layoutFrom("229 221\r\n64 1586\r\n123 1591\r\n", [
+		"å",
+	]);
+	assert.deepEqual([...layout.accelerators], [["å", "]"]]);
+});
+
 function manager(answers) {
 	const registered = new Map();
 	const log = [];
@@ -43,7 +72,10 @@ function manager(answers) {
 		electron: { globalShortcut },
 		"./layout-keys": {
 			...layoutKeys,
-			lookupLayoutKeys: async () => answers.shift() || new Map(),
+			lookupLayout: async () => ({
+				accelerators: answers.shift() || new Map(),
+				altGr: new Map(),
+			}),
 		},
 	});
 	const settings = { "hotkeys.typing": ["a", "å", "ö", "ä"] };

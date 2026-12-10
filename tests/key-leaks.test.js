@@ -43,6 +43,7 @@ function build({
 	oneStep = true,
 	typing = ["a", "b", "s"],
 	settings = {},
+	layout = "",
 } = {}) {
 	const registered = new Map();
 	const ops = [];
@@ -59,8 +60,14 @@ function build({
 		isRegistered: (accel) => registered.has(sameShortcut(accel)),
 	};
 	const fire = (accel) => registered.get(sameShortcut(accel)).cb();
+	const layoutKeys = require(path.join(MAIN, "layout-keys.js"));
 	const HotkeyManager = loadModule("src/main/hotkey-manager.js", {
 		electron: { globalShortcut },
+		"./layout-keys": {
+			...layoutKeys,
+			lookupLayout: async (keys) =>
+				layoutKeys.layoutFrom(layout, layoutKeys.layoutChars(keys)),
+		},
 	});
 	const settingsManager = {
 		get: (key) => {
@@ -770,6 +777,96 @@ test("only Enter waits", () =>
 		assert.ok(
 			performance.now() - started < 25,
 			"a wait after every key would slow every lesson down",
+		);
+		await guardsGone();
+	}));
+
+const FINNISH = "64 1586\r\n123 1591\r\n34 306\r\n";
+
+test("an AltGr character is typed with the right Alt, as a real AltGr is", () =>
+	whileActive(async (sent) => {
+		const h = build({ layout: FINNISH });
+		await h.hotkeys.refreshLayoutKeys();
+		h.hotkeys.registerAutoTypingHotkeys();
+		h.ops.length = 0;
+
+		h.handler.typeCharWithHotkeyManagement("@");
+
+		assert.deepEqual(
+			h.calls.map((c) => [c.via, c.key, c.direction, c.modifiers]),
+			[
+				["keyToggle", "right_alt", "down", undefined],
+				["keyToggle", "2", "down", []],
+				["keyToggle", "2", "up", []],
+				["keyToggle", "right_alt", "up", undefined],
+			],
+			"libnut's own typeString fakes AltGr with the left Ctrl and Alt, and " +
+				"Windows Terminal reads Ctrl+Alt+2 as switch to tab 2: the @ was lost",
+		);
+		const down = h.calls[1];
+		assert.ok(
+			down.held.includes("Control+Alt+a") &&
+				down.held.includes("Control+Alt+s"),
+			"a real a inside LEO's AltGr is AltGr+A to the OS, so it is caught with Ctrl+Alt",
+		);
+		assert.equal(
+			down.held.some((accel) => accel.startsWith("Shift+")),
+			false,
+			"LEO holds no Shift for @ here, so the teacher's Shift+letter stays theirs",
+		);
+
+		h.fire("Control+Alt+a");
+		assert.deepEqual(sent, [], "a guard only swallows");
+		await guardsGone();
+		assert.deepEqual(h.held().sort(), ["a", "b", "s"]);
+	}));
+
+test("an AltGr character that also needs Shift holds Shift with it", () =>
+	whileActive(async () => {
+		const h = build({ layout: "123 2011\r\n" });
+		await h.hotkeys.refreshLayoutKeys();
+		h.hotkeys.registerAutoTypingHotkeys();
+
+		h.handler.typeCharWithHotkeyManagement("{");
+
+		assert.deepEqual(
+			h.calls.map((c) => [c.key, c.direction, c.modifiers]),
+			[
+				["right_alt", "down", undefined],
+				["{", "down", ["shift"]],
+				["{", "up", ["shift"]],
+				["right_alt", "up", undefined],
+			],
+		);
+		assert.ok(h.calls[1].held.includes("Control+Alt+Shift+a"));
+		await guardsGone();
+	}));
+
+test("a character the layout types without AltGr is typed as before", () =>
+	whileActive(async () => {
+		const h = build({ layout: FINNISH });
+		await h.hotkeys.refreshLayoutKeys();
+		h.hotkeys.registerAutoTypingHotkeys();
+
+		h.handler.typeCharWithHotkeyManagement('"');
+		h.handler.typeCharWithHotkeyManagement("@");
+
+		assert.deepEqual(h.calls[0].via, "typeString");
+		assert.deepEqual(h.calls[0].text, '"');
+		assert.equal(h.calls[1].key, "right_alt");
+		await guardsGone();
+	}));
+
+test("before the layout is known, every character is typed as before", () =>
+	whileActive(async () => {
+		const h = build({ layout: FINNISH });
+		h.hotkeys.registerAutoTypingHotkeys();
+
+		h.handler.typeCharWithHotkeyManagement("@");
+
+		assert.deepEqual(
+			h.calls.map((c) => [c.via, c.text]),
+			[["typeString", "@"]],
 		);
 		await guardsGone();
 	}));

@@ -34,6 +34,8 @@ function applySettings(settings) {
 	);
 	document.body.classList.add("rotation-" + rotation);
 	setPopupRotation(rotation);
+
+	setForcePortrait(settings.forcePortrait !== false);
 }
 
 function updateLessonData(data) {

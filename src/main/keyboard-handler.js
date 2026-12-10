@@ -178,6 +178,11 @@ class KeyboardHandler {
 	}
 
 	typeInOneStep(char) {
+		const altGr = this.hotkeyManager.altGrKeyFor(char);
+		if (altGr) {
+			this.typeWithAltGr(char, altGr);
+			return;
+		}
 		const key = char.toLowerCase();
 		const letter = /^[a-z]$/.test(key);
 		const mayHoldShift = letter ? char !== key : char !== " ";
@@ -204,6 +209,29 @@ class KeyboardHandler {
 			libnut.typeString(char);
 		} finally {
 			restore();
+		}
+	}
+
+	typeWithAltGr(char, { key, shift }) {
+		const unguard = this.hotkeyManager.guardChord(
+			shift ? "Control+Alt+Shift" : "Control+Alt",
+			key,
+		);
+		const released = this.hotkeyManager.releaseAutoTypingHotkeysFor(char);
+		const restore = () => {
+			this.hotkeyManager.restoreAutoTypingHotkeys(released);
+			unguard();
+		};
+		try {
+			libnut.keyToggle("right_alt", "down");
+		} catch (error) {
+			restore();
+			throw error;
+		}
+		try {
+			this.pressInTwoSteps(key, shift ? ["shift"] : [], restore);
+		} finally {
+			libnut.keyToggle("right_alt", "up");
 		}
 	}
 

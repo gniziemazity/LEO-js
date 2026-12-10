@@ -297,6 +297,7 @@ function build(opts = {}) {
 		window: { addEventListener() {}, isSecureContext: false },
 		navigator: { language: "en-US", vibrate() {} },
 		sendMessage: (type, data) => sent.push({ type, data }),
+		setForcePortrait() {},
 		setTimeout: (fn) => {
 			const id = ++timeoutSeq;
 			timeouts.set(id, fn);
